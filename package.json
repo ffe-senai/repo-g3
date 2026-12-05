@@ -15,7 +15,8 @@
     "preview": "npm run preview -w frontend/robo",
     "test": "npm test -w frontend/robo",
     "typecheck": "npm run typecheck -w frontend/robo",
-    "ci": "npm run typecheck && npm test && npm run build"
+    "check": "npm run check -w frontend/robo",
+    "ci": "npm run check && npm test && npm run build"
   },
   "engines": {
     "node": ">=20"

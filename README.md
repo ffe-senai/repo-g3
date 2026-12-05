@@ -12,7 +12,7 @@ A documentação completa está em `docs/Documentacao-Grupo3-Sprints.pdf`.
 |---|---|
 | Stack | React 19 + TypeScript + Vite 6 · Bootstrap 5.3 · Three.js 0.169 ([ADR-001](docs/adr/ADR-001-stack-e-composicao.md)) |
 | Porta | 8082 (módulo) · 8080 (mock WebSocket) |
-| Integração | `robo-spa.js` com `bootstrap` / `mount` / `unmount` (Single-SPA + Import Map) |
+| Integração | `remoteEntry.js` (Module Federation, `name: "smart40"`, expose `"."`) carregado pelo App Shell do [estacao-smart](https://github.com/ffe-senai/estacao-smart) na pasta `cobot-ur/` · legado: `robo-spa.js` (Single-SPA) |
 | Dados | Escuta `smart40:telemetria` e `smart40:conexao` publicados pelo App Shell. Não abre conexão própria |
 | Comandos | **Nenhum.** Somente leitura (Sprint 3) |
 | Token do simulador | `unidade1-grupo3` |
@@ -23,7 +23,9 @@ A documentação completa está em `docs/Documentacao-Grupo3-Sprints.pdf`.
 npm ci
 npm run mock          # simulador WebSocket :8080 (perfil completo, 20 % de velocidade)
 npm run dev           # módulo :8082 → http://localhost:8082
-npm run ci            # tipos + testes + build
+npm run check         # lint + tipos (contrato do CI do estacao-smart)
+npm run build         # gera dist/remoteEntry.js na raiz
+npm run ci            # lint + tipos + testes + build
 ```
 
 - `npm run mock:bancada` simula o programa padrão: só rotina, execução e garra.
@@ -32,18 +34,38 @@ npm run ci            # tipos + testes + build
 - Rota de diagnóstico: `http://localhost:8082/#/diagnostico`.
 - No Codespaces as portas 8080 e 8082 são encaminhadas automaticamente. Use a URL `wss://…-8080.app.github.dev` em `VITE_WS_URL` (veja `.env.example`).
 
-## Integração com o App Shell (Grupo 1)
+## Integração com o App Shell (estacao-smart)
 
-```json
-{ "imports": { "@smart40/robo": "https://<url-do-grupo3>.vercel.app/robo-spa.js" } }
+O módulo é um *remote* de Module Federation, conforme o guia "Próximos Passos - Integrar Módulo" do [estacao-smart](https://github.com/ffe-senai/estacao-smart#próximos-passos---integrar-módulo):
+
+| Regra | Onde |
+|---|---|
+| `name: "smart40"`, `filename: "remoteEntry.js"`, `exposes: { ".": "./src/ModuleBridge.tsx" }`, `dts: false`, sem `shared`, `base: "./"` | `frontend/robo/vite.config.ts` |
+| `createBridgeComponent` do `@module-federation/bridge-react/v19` | `frontend/robo/src/ModuleBridge.tsx` |
+| `package.json` + `package-lock.json` na raiz, scripts `check` (lint e tipagem) e `build` | raiz do repositório |
+| O `build` gera `dist/remoteEntry.js` | `dist/` na raiz |
+
+O App Shell monta cada módulo num Shadow DOM. Por isso o `ModuleBridge` coloca o CSS (Bootstrap, `theme.css` e `robo.css`) num `<style>` dentro da árvore do módulo e acrescenta `:host` aos seletores `:root`, `html` e `body` (`src/lib/shadowCss.ts`).
+
+Para testar com o App Shell local:
+
+```bash
+npm run build && npm run preview          # módulo em http://localhost:8082/remoteEntry.js
 ```
 
-```js
-registerApplication({ name: '@smart40/robo', app: () => System.import('@smart40/robo'), activeWhen: '/robo',
-                      customProps: { incluirBootstrap: true } });
+No `app-shell/.env` do estacao-smart:
+
+```bash
+G3_ENTRY="http://localhost:8082/remoteEntry.js"
 ```
 
-Para testar sem o App Shell real:
+Em Teste e Desenvolvimento, a variável `G3_ENTRY` fica em **Settings → Secrets and variables → Actions → Variables** do estacao-smart. Em Produção o CI usa `https://g3.ffe-senai.com.br/remoteEntry.js`.
+
+**Pendente:** o novo App Shell publica os eventos do pacote `@ffe-senai/smart40` (`smart40:robot.telemetry`). O módulo ainda escuta `smart40:telemetria` e `smart40:conexao` (contrato v1 do grupo); dentro do App Shell ele fica em "CONECTANDO" até ganhar um adaptador para o novo contrato.
+
+### Legado: Single-SPA
+
+O build continua gerando `robo-spa.js` (`bootstrap` / `mount` / `unmount`) para o shell mínimo de teste:
 
 ```bash
 npm run build && npm run preview
@@ -111,8 +133,8 @@ packages/contracts   contrato global v1 (TypeScript)
 packages/ui          theme.css
 packages/simulador   gerador de telemetria (Smart40.urp + cinemática UR3e)
 mock/                mock_server_smart40.js (WebSocket :8080)
-frontend/robo/       módulo do Grupo 3 (:8082)
-tools/app-shell-teste shell mínimo para testar a integração
+frontend/robo/       módulo do Grupo 3 (:8082) · build em dist/ na raiz
+tools/app-shell-teste shell mínimo (Single-SPA legado) para testar a integração
 docs/                ADR, tabela de tags, evidências e documentação em PDF
 legado/              gêmeo 3D anterior (arquivo único), para comparação
 ```
