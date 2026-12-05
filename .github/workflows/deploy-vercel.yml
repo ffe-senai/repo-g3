@@ -1,0 +1,44 @@
+# CI/CD do módulo do Grupo 3: a cada git push roda tipos, testes e build;
+# na branch main publica na Vercel (Sprint 2, "Esteira de Desenvolvimento Cloud-Native").
+name: CI e deploy na Vercel (Grupo 3 · Robô UR)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # Segurança de build (Runbook Sprint 1, seção 7): nada de IP privado, segredo ou source map no bundle
+      - name: Verificar bundle
+        run: |
+          if grep -rE "192\.168\.|BEGIN (RSA|PRIVATE)|password|senha" frontend/robo/dist; then echo "Bundle com dado sensível"; exit 1; fi
+          if ls frontend/robo/dist/**/*.map 2>/dev/null; then echo "Source map no bundle"; exit 1; fi
+
+  deploy:
+    needs: verificar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --global vercel@latest
+      - run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}

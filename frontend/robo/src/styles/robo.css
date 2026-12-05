@@ -1,0 +1,96 @@
+/* Módulo do Grupo 3 · visual do Teach Pendant (PolyScope) sobre o theme.css.
+   Só classes estáticas: nada de objetos de estilo recriados a cada render. */
+
+.robo-modulo { min-height: 100vh; padding: clamp(.5rem, 2vw, 1.5rem); }
+
+/* moldura física do teach pendant */
+.tp-moldura {
+  max-width: 1480px; margin: 0 auto;
+  background: linear-gradient(160deg, #39434c, #22282e 55%, #1b2025);
+  border: 1px solid #4b555e; border-radius: 26px;
+  padding: clamp(.5rem, 1.4vw, 1rem);
+  box-shadow: 0 30px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.tp-moldura-topo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .1rem .5rem .6rem; color: var(--s40-texto-2); }
+.tp-marca { font-family: var(--s40-fonte-titulo); font-weight: 700; letter-spacing: .08em; color: var(--s40-texto); font-size: 1.15rem; }
+.tp-marca small { color: var(--s40-texto-2); font-weight: 500; letter-spacing: .04em; margin-left: .5rem; }
+
+/* tela clara do PolyScope */
+.tp-tela { background: #eef1f4; color: #1d2733; border-radius: 14px; overflow: hidden; border: 1px solid #0d1013; }
+.tp-barra { background: #2b3138; color: #e8ecef; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .45rem .75rem; }
+.tp-barra .nav-pills { --bs-nav-pills-link-active-bg: var(--s40-ur-azul); --bs-nav-link-color: #c3c7cc; --bs-nav-link-hover-color: #fff; --bs-nav-link-padding-y: .3rem; --bs-nav-link-padding-x: .85rem; }
+.tp-barra .nav-link { font-weight: 500; border-radius: 6px; }
+.tp-barra .s40-selo { font-size: .78rem; }
+.tp-corpo { padding: clamp(.6rem, 1.2vw, 1rem); }
+
+.tp-cartao { background: #fff; border: 1px solid #d5dce2; border-radius: 10px; padding: .85rem 1rem; height: 100%; }
+.tp-cartao-titulo { font-size: .74rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5b6772; margin-bottom: .55rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+
+/* números telemétricos */
+.tp-numero { font-family: var(--s40-fonte-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: #101820; line-height: 1.05; }
+.tp-rotina-num { font-size: clamp(2.6rem, 5vw, 3.6rem); }
+.tp-eixo { border: 1px solid #d5dce2; border-radius: 8px; padding: .5rem .65rem; background: #f7f9fa; }
+.tp-eixo .tp-numero { font-size: clamp(1.35rem, 2.4vw, 1.75rem); }
+.tp-eixo.fora { border-color: var(--s40-led-vermelho); background: #fff1f1; }
+.tp-eixo.fora .tp-numero { color: #b4232a; }
+.tp-unidade { font-size: .8rem; color: #6b7783; margin-left: .2rem; font-family: var(--s40-fonte); font-weight: 500; }
+.tp-ausente { color: #6b7783; font-size: .82rem; }
+.tp-travessao { color: #8a95a0; }
+
+/* barras das juntas (−180° a +180°, zero no centro) */
+.tp-junta { display: grid; grid-template-columns: 4.6rem 1fr 4.4rem 3.8rem; align-items: center; gap: .55rem; padding: .32rem 0; border-bottom: 1px dashed #e2e7eb; }
+.tp-junta:last-child { border-bottom: 0; }
+.tp-junta-nome { font-size: .82rem; color: #2c3640; line-height: 1.1; }
+.tp-junta-nome small { display: block; color: #7a8590; font-size: .7rem; }
+.tp-trilho { position: relative; height: 12px; background: #dfe5ea; border-radius: 6px; overflow: hidden; }
+.tp-trilho::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: #9aa6b1; }
+.tp-preench { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; background: var(--s40-ur-azul); transform-origin: left center; transform: scaleX(0); }
+.tp-preench.neg { left: auto; right: 50%; transform-origin: right center; }
+.tp-junta-valor { text-align: right; font-size: .92rem; }
+.tp-temp { font-size: .78rem; text-align: right; color: #4b5763; font-family: var(--s40-fonte-mono); }
+.tp-temp.quente { color: #fff; background: var(--s40-led-vermelho); border-radius: 5px; padding: 0 .25rem; font-weight: 600; }
+.tp-juntas.travado .tp-preench { background: repeating-linear-gradient(45deg, #e5484d 0 6px, #b4232a 6px 12px); }
+.tp-juntas.travado .tp-trilho { outline: 2px solid var(--s40-led-vermelho); }
+
+/* garra */
+.tp-garra-curso { height: 10px; border-radius: 5px; background: #dfe5ea; overflow: hidden; }
+.tp-garra-curso > div { height: 100%; background: #6b7783; transform-origin: left center; }
+
+/* gêmeo 3D */
+.tp-3d { position: relative; height: clamp(300px, 42vh, 460px); border-radius: 8px; overflow: hidden; background: #000; }
+.tp-3d canvas { display: block; width: 100% !important; height: 100% !important; }
+.tp-3d-aviso { position: absolute; left: .6rem; right: .6rem; bottom: .6rem; background: rgba(13, 16, 19, .82); color: #e8ecef; border: 1px solid #3a4148; border-radius: 8px; padding: .5rem .7rem; font-size: .8rem; pointer-events: none; }
+.tp-3d-acoes { position: absolute; top: .5rem; right: .5rem; display: flex; gap: .35rem; }
+
+/* alertas de segurança */
+.tp-alerta { display: flex; align-items: center; gap: .75rem; border-radius: 10px; padding: .65rem .9rem; font-weight: 600; }
+.tp-alerta.vermelho { background: var(--s40-led-vermelho); color: #fff; box-shadow: 0 0 0 3px rgba(229,72,77,.25); }
+.tp-alerta.amarelo { background: #fff4dc; color: #7a4b00; border: 1px solid var(--s40-led-amarelo); }
+.tp-alerta small { font-weight: 400; display: block; opacity: .9; }
+
+/* diagnóstico */
+.tp-json { background: #0f1418; color: #cfe3d6; font-family: var(--s40-fonte-mono); font-size: .78rem; border-radius: 8px; padding: .8rem; max-height: 420px; overflow: auto; margin: 0; }
+.tp-metrica { font-family: var(--s40-fonte-mono); font-size: 1.25rem; font-weight: 600; }
+.tp-sparkline { width: 100%; height: 70px; display: block; }
+
+.tp-rodape { font-size: .78rem; color: #5b6772; border-top: 1px solid #d5dce2; padding: .55rem .9rem; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; background: #e6eaee; }
+
+/* painel do simulador (só no modo isolado) */
+.sim-painel { max-width: 1480px; margin: .9rem auto 0; border: 1px dashed #5d666e; border-radius: 14px; padding: .75rem 1rem; color: var(--s40-texto); background: rgba(29,33,37,.7); }
+.sim-painel .btn { --bs-btn-font-size: .8rem; }
+
+@media (max-width: 575.98px) {
+  .tp-junta { grid-template-columns: 3.6rem 1fr 3.9rem 3.2rem; gap: .35rem; }
+}
+
+/* selos sobre a tela clara do pendant: contraste AA */
+.tp-tela .s40-selo.verde { background: #e3f6ea; color: #146c35; border-color: #8fd5a7; }
+.tp-tela .s40-selo.amarelo { background: #fff3d6; color: #7a4b00; border-color: #f0c66b; }
+.tp-tela .s40-selo.vermelho { background: #fde8e8; color: #a3191f; border-color: #f0a3a6; }
+.tp-tela .s40-selo.cinza { background: #eef1f4; color: #3f4a55; border-color: #c8d0d7; }
+.tp-tela .s40-selo.laranja { color: #1b1206; }
+.tp-barra .s40-selo.cinza { background: #3a4148; color: #e8ecef; border-color: #59636c; }
+.tp-barra .s40-selo.verde { background: rgba(47, 212, 104, .16); color: #8ff0b2; border-color: rgba(47, 212, 104, .55); }
+.tp-barra .s40-selo.amarelo { background: rgba(242, 178, 59, .16); color: #ffd27f; border-color: rgba(242, 178, 59, .55); }
+.tp-barra .s40-selo.vermelho { background: rgba(229, 72, 77, .2); color: #ffb0b2; border-color: rgba(229, 72, 77, .6); }
+.tp-barra-hora { color: #c3c7cc; font-size: .8rem; }

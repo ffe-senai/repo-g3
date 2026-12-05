@@ -1,0 +1,63 @@
+/*
+ * theme.css · Padronização visual industrial do Projeto Estação Smart 4.0
+ * Compartilhado por todos os módulos (Sprint 2): cinza chumbo, bordas
+ * metálicas, fonte telemétrica e LEDs sinalizadores
+ * (Verde = Operando · Amarelo = Aguardando · Vermelho = Emergência/Alerta).
+ * Os módulos usam as classes daqui em vez de criar objetos de estilo a cada
+ * renderização (Sprint 3, atividade 6.6).
+ */
+:root {
+  --s40-fundo: #14171a;
+  --s40-painel: #1d2125;
+  --s40-painel-2: #252a2f;
+  --s40-borda: #3a4148;
+  --s40-borda-metal: linear-gradient(180deg, #5b646d, #2c3237);
+  --s40-texto: #e8ecef;
+  --s40-texto-2: #9aa4ad;
+  --s40-led-verde: #2fd468;
+  --s40-led-amarelo: #f2b23b;
+  --s40-led-vermelho: #e5484d;
+  --s40-led-cinza: #5d666e;
+  --s40-ur-laranja: #f7941d;   /* cor de destaque da Universal Robots */
+  --s40-ur-azul: #2f7ed8;
+  --s40-fonte: 'IBM Plex Sans', system-ui, sans-serif;
+  --s40-fonte-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --s40-fonte-titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --s40-raio: 10px;
+  --s40-transicao: 250ms;      /* < 500 ms do ciclo de telemetria */
+}
+
+.s40-app { background: var(--s40-fundo); color: var(--s40-texto); font-family: var(--s40-fonte); }
+.s40-painel {
+  background: var(--s40-painel);
+  border: 1px solid var(--s40-borda);
+  border-radius: var(--s40-raio);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.s40-titulo { font-family: var(--s40-fonte-titulo); letter-spacing: 0.04em; text-transform: uppercase; }
+.s40-mono { font-family: var(--s40-fonte-mono); font-variant-numeric: tabular-nums; }
+.s40-rotulo { color: var(--s40-texto-2); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* LEDs sinalizadores */
+.s40-led { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--s40-led-cinza); box-shadow: inset 0 -1px 2px rgba(0,0,0,.5); flex: none; }
+.s40-led.verde { background: var(--s40-led-verde); box-shadow: 0 0 8px var(--s40-led-verde); }
+.s40-led.amarelo { background: var(--s40-led-amarelo); box-shadow: 0 0 8px var(--s40-led-amarelo); }
+.s40-led.vermelho { background: var(--s40-led-vermelho); box-shadow: 0 0 8px var(--s40-led-vermelho); }
+.s40-led.piscando { animation: s40-piscar 1s steps(2, start) infinite; }
+@keyframes s40-piscar { to { visibility: hidden; } }
+
+/* Selos de estado */
+.s40-selo { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .7rem; border-radius: 999px; font-weight: 600; font-size: .85rem; border: 1px solid transparent; }
+.s40-selo.verde { background: rgba(47, 212, 104, .14); color: #7cf0a4; border-color: rgba(47, 212, 104, .5); }
+.s40-selo.amarelo { background: rgba(242, 178, 59, .14); color: #ffd27f; border-color: rgba(242, 178, 59, .5); }
+.s40-selo.vermelho { background: rgba(229, 72, 77, .16); color: #ff9a9d; border-color: rgba(229, 72, 77, .55); }
+.s40-selo.laranja { background: var(--s40-ur-laranja); color: #1b1206; border-color: var(--s40-ur-laranja); }
+.s40-selo.cinza { background: rgba(93, 102, 110, .2); color: var(--s40-texto-2); border-color: var(--s40-borda); }
+
+/* Transição curta para valores telemétricos */
+.s40-transicao { transition: width var(--s40-transicao) linear, transform var(--s40-transicao) linear, background-color var(--s40-transicao); }
+
+@media (prefers-reduced-motion: reduce) {
+  .s40-transicao { transition: none; }
+  .s40-led.piscando { animation: none; }
+}

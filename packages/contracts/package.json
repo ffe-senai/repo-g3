@@ -1,0 +1,9 @@
+{
+  "name": "@smart40/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Contrato global v1 (tipos e eventos) compartilhado entre o App Shell e os módulos",
+  "type": "module",
+  "main": "src/contrato-global.ts",
+  "types": "src/contrato-global.ts"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@smart40/simulador",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gerador de telemetria do UR3e (Smart40.urp + cinemática), usado pelo mock e pelo modo isolado do módulo",
+  "type": "module",
+  "main": "gerador.js",
+  "exports": {
+    ".": "./gerador.js",
+    "./cinematica": "./cinematica-ur3e.js"
+  }
+}

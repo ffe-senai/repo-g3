@@ -1,0 +1,2601 @@
+<!doctype html>
+<html lang="pt-BR" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Montagem Smart 4.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<!-- Bootstrap 5.3 (framework de interface): grid, botões, abas, formulários, barras de progresso, tooltips e toasts -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<style>
+:root {
+  /* Layout: palco 3D preto em tela cheia; máquina à esquerda; ao clicar no robô ou no painel de comando, o painel abre à direita no design do teach pendant; barra de controle sob a máquina. */
+  --side-w: clamp(340px, 40vw, 600px);
+  --stage: #000000;
+  --panel: rgba(28, 29, 32, 0.94);
+  --panel-2: #26282c;
+  --line: #393c42;
+  --ink: #eceef0;
+  --ink-2: #c3c7cc;
+  --ink-3: #8b9097;
+  --go: #5ee38b;
+  --go-ink: #0b1a10;
+  --wait: #f2b23b;
+  --wait-ink: #1e1606;
+  --stop: #e5484d;
+  --stop-ink: #ffffff;
+  --info: #6ea8ff;
+  --btn: #2b2d31;
+  --btn-hover: #35383d;
+  --sheet: rgba(18, 19, 21, 0.97);
+  --tp-frame: #c7d8e3;
+  --tp-frame-edge: #a9bfcd;
+  --tp-screen: #f4f6f8;
+  --tp-card: #ffffff;
+  --tp-ink: #1d2733;
+  --tp-muted: #6b7783;
+  --tp-line: #d9e0e6;
+  --tp-blue: #2f7ed8;
+  --tp-bar: #2b3138;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--stage); color: var(--ink); font-family: var(--font-body); overflow: hidden; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#stage { position: fixed; inset: 0; background: var(--stage); }
+#stage canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+
+/* ---------- HUD ---------- */
+.hud {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: max(14px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 10px;
+}
+.hud.open { grid-template-columns: minmax(0, 1fr) var(--side-w); column-gap: 16px; }
+.hud.clean.open { grid-template-columns: minmax(0, 1fr); }
+.hud.clean .side, .hud.clean .hint { display: none; }
+
+/* dica no canto: o que dá para clicar na máquina */
+.hint {
+  position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 330px; margin: 0; text-align: right; pointer-events: none;
+}
+.hud.open .hint { display: none; }
+.hint-top { margin: 0 0 6px; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.hint-eyebrow { font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--go); }
+.hint-text { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
+.badge {
+  display: inline-block; padding: 4px 8px; border-radius: 999px; border: 1px solid currentColor;
+  font: 500 10px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
+.badge.planejada { color: var(--ink-3); }
+.badge.esteira, .badge.montagem { color: var(--info); }
+.badge.concluida, .badge.operando { color: var(--go); }
+.badge.aguardando, .badge.pausado { color: var(--wait); }
+.badge.emergencia { color: var(--stop-ink); background: var(--stop); border-color: var(--stop); }
+.dot { display: inline-block; width: 9px; height: 9px; margin-top: 2px; border-radius: 50%; background: var(--line); flex: none; }
+.dot.on { background: var(--go); box-shadow: 0 0 6px var(--go); }
+.dot.warn { background: var(--wait); }
+.dot.alarm { background: var(--stop); box-shadow: 0 0 6px var(--stop); }
+
+/* ---------- Painel à direita, no design da máquina (teach pendant) ---------- */
+.side { grid-column: 2; grid-row: 1 / 3; min-width: 0; min-height: 0; display: flex; pointer-events: auto; animation: slidein 0.28s ease both; }
+@keyframes slidein { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.device { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.tp-frame {
+  flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+  background: var(--tp-frame); border: 1px solid var(--tp-frame-edge); border-radius: 16px; padding: 10px 12px 14px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+}
+.tp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.tp-title { margin: 0 auto 0 4px; font: 600 12px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tp-ink); outline: none; }
+.tp-estop { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 4px solid var(--wait); background: var(--stop); cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25); }
+.tp-close { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--tp-frame-edge); background: var(--tp-screen); color: var(--tp-ink); cursor: pointer; }
+.tp-estop:focus-visible, .tp-close:focus-visible { outline: 2px solid var(--tp-blue); outline-offset: 2px; }
+.tp-screen {
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+  background: var(--tp-screen); color: var(--tp-ink); border: 6px solid var(--tp-bar); border-radius: 6px; overflow: hidden;
+}
+.tp-bar { display: flex; align-items: center; gap: 8px 12px; padding: 6px 10px; background: var(--tp-bar); color: var(--ink); flex-wrap: wrap; }
+.tp-tabs.nav-pills {
+  gap: 2px; --bs-nav-link-padding-x: 8px; --bs-nav-link-padding-y: 5px; --bs-nav-link-color: var(--ink-2); --bs-nav-link-hover-color: #ffffff;
+  --bs-nav-pills-border-radius: 3px; --bs-nav-pills-link-active-bg: var(--tp-blue); --bs-nav-pills-link-active-color: #ffffff;
+}
+.tp-tabs .nav-link { font: 500 11px/1 var(--font-body); }
+.tp-tabs .nav-link:focus-visible { outline: 2px solid #9cc4f2; outline-offset: 1px; box-shadow: none; }
+.tp-file { margin-left: auto; display: grid; font: 400 10px/1.3 var(--font-mono); color: var(--ink-3); }
+.tp-file b { color: var(--ink); font-weight: 500; }
+.tp-state { padding: 4px 8px; border-radius: 3px; font: 600 10px/1 var(--font-mono); letter-spacing: 0.06em; background: var(--go); color: var(--go-ink); white-space: nowrap; }
+.tp-state.PAUSED { background: var(--wait); color: var(--wait-ink); }
+.tp-state.EMERGENCY_STOP { background: var(--stop); color: var(--stop-ink); }
+.tp-state.IDLE { background: var(--tp-line); color: var(--tp-ink); }
+.tp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; scrollbar-width: thin; scrollbar-color: #b9c4cc transparent; }
+.tp-page { display: grid; gap: 10px; align-content: start; }
+.tab-content > .tp-page.active { display: grid; }
+.tp-card { background: var(--tp-card); border: 1px solid var(--tp-line); border-radius: 4px; padding: 8px 10px 10px; min-width: 0; }
+.tp-sec { margin: 0 0 6px; font: 600 10px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tp-muted); }
+.tp-sec + .tp-joints + .tp-sec { margin-top: 10px; }
+.tp-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--tp-muted); }
+.tp-line { margin: 0 0 4px; display: flex; gap: 8px; align-items: baseline; font-size: 13px; font-weight: 600; color: var(--tp-ink); }
+.tp-line code { font: 600 11px var(--font-mono); color: var(--tp-blue); }
+
+/* Executar: juntas e TCP */
+.tp-joints { display: grid; gap: 4px; }
+.tp-j { display: grid; grid-template-columns: 62px minmax(0, 1fr) 54px; gap: 6px; align-items: center; font-size: 11px; }
+.tp-j span { color: var(--tp-muted); }
+.tp-j meter { width: 100%; height: 8px; }
+.tp-j b { font: 600 11px var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.tp-tcp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; margin: 0; }
+.tp-tcp div { display: grid; }
+.tp-tcp dt { font: 500 10px var(--font-mono); color: var(--tp-muted); }
+.tp-tcp dd { margin: 0; font: 600 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Programa */
+.tp-tree { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; font-size: 12px; }
+.tp-tree li { padding: 4px 6px; border-radius: 3px; color: var(--tp-ink); display: flex; gap: 6px; }
+.tp-tree li code { font: 500 10px/1.6 var(--font-mono); color: var(--tp-muted); min-width: 44px; }
+.tp-tree li.on { background: var(--tp-blue); color: #ffffff; }
+.tp-tree li.on code { color: #dbe9fb; }
+
+/* Mover */
+.tp-big { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tp-big div { display: grid; gap: 2px; padding: 8px; border-radius: 4px; background: var(--tp-screen); border: 1px solid var(--tp-line); }
+.tp-big span { font: 600 10px var(--font-mono); color: var(--tp-muted); }
+.tp-big b { font: 600 18px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.tp-big.small b { font-size: 13px; }
+.tp-big + .tp-big { margin-top: 8px; }
+.tp-gripbar { position: relative; height: 10px; margin: 6px 0 6px; border-radius: 5px; background: var(--tp-line); overflow: hidden; }
+.tp-gripbar i { position: absolute; inset: 0 auto 0 0; width: 100%; background: var(--tp-blue); transition: width 0.25s ease; }
+
+/* E/S */
+.tp-io { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tp-io li { display: grid; grid-template-columns: 12px 64px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 12px; line-height: 1.35; color: var(--tp-ink); }
+.tp-io code { font: 500 11px/1.35 var(--font-mono); color: var(--tp-muted); }
+.tp-screen .dot { background: #c3ccd3; box-shadow: none; }
+.tp-screen .dot.on { background: #22a055; box-shadow: 0 0 0 3px rgba(34, 160, 85, 0.18); }
+.tp-screen .dot.warn { background: #e0a21b; box-shadow: 0 0 0 3px rgba(224, 162, 27, 0.18); }
+.tp-screen .dot.alarm { background: #e5484d; box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.2); }
+
+/* Painel de comando: status, ordens, eventos */
+.tp-now { margin: 0; font-size: 13px; line-height: 1.45; color: var(--tp-ink); min-height: 2.9em; }
+.progress.tp-progress { --bs-progress-height: 6px; --bs-progress-bg: var(--tp-line); --bs-progress-bar-bg: var(--tp-blue); --bs-progress-border-radius: 3px; margin: 8px 0 2px; }
+.tp-kpis b { display: block; font: 600 20px/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--tp-ink); }
+.tp-kpis span { display: block; margin-top: 4px; font: 500 10px/1.25 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--tp-muted); }
+.tp-more summary { cursor: pointer; font: 600 10px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tp-muted); list-style-position: inside; }
+.tp-more summary:focus-visible { outline: 2px solid var(--tp-blue); outline-offset: 2px; }
+.tp-more p { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--tp-ink); }
+.tp-more p.muted { color: var(--tp-muted); }
+.tp-orders { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tp-orders li { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.op-id { font: 600 12px/1 var(--font-mono); color: var(--tp-ink); font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.chips .floor { display: flex; gap: 2px; }
+.chips i { display: block; width: 10px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2); }
+.tp-screen .badge.planejada { color: var(--tp-muted); }
+.tp-screen .badge.esteira, .tp-screen .badge.montagem { color: var(--tp-blue); }
+.tp-screen .badge.concluida { color: #1f8f4e; }
+.tp-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.tp-events li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; font-size: 12px; line-height: 1.35; color: var(--tp-ink); }
+.tp-events time { font: 500 11px/1.35 var(--font-mono); color: var(--tp-muted); font-variant-numeric: tabular-nums; }
+
+/* botões e campos dentro da tela */
+.tp-screen .btn-primary { --bs-btn-bg: var(--tp-blue); --bs-btn-border-color: var(--tp-blue); --bs-btn-hover-bg: #2569b8; --bs-btn-hover-border-color: #2569b8; --bs-btn-active-bg: #205ea6; --bs-btn-active-border-color: #205ea6; }
+.tp-screen .btn-outline-primary { --bs-btn-color: var(--tp-blue); --bs-btn-border-color: var(--tp-line); --bs-btn-hover-bg: var(--tp-blue); --bs-btn-hover-border-color: var(--tp-blue); --bs-btn-active-bg: var(--tp-blue); --bs-btn-active-border-color: var(--tp-blue); }
+.tp-screen .btn { font-weight: 600; font-size: 12px; }
+.tp-screen .form-range::-webkit-slider-thumb { background-color: var(--tp-blue); }
+.tp-screen .form-range::-moz-range-thumb { background-color: var(--tp-blue); }
+.tp-kv { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 10px; margin: 0; font-size: 12px; }
+.tp-kv dt { font: 500 10px/1.5 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--tp-muted); }
+.tp-kv dd { margin: 0; display: flex; gap: 6px; align-items: baseline; overflow-wrap: anywhere; font: 500 12px/1.45 var(--font-mono); color: var(--tp-ink); }
+.tp-form { display: grid; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--tp-line); }
+.tp-form label { font-size: 12px; color: var(--tp-muted); }
+.tp-form .form-control { font-family: var(--font-mono); }
+.kv, .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12px; color: var(--tp-ink); }
+.kv li { display: flex; justify-content: space-between; gap: 8px; }
+.kv b { font: 600 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+.kv b.ok { color: #1f8f4e; }
+.kv b.bad { color: #d93036; }
+.checks li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 8px; line-height: 1.3; }
+
+/* loja virtual (novo pedido) */
+.loja { display: grid; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--tp-line); }
+.loja fieldset { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 8px; }
+.loja legend { float: left; width: auto; margin: 0 6px 0 0; font-size: 12px; color: var(--tp-muted); }
+.loja .form-check-inline { margin: 0 6px 0 0; font: 500 12px var(--font-mono); color: var(--tp-ink); }
+.loja-grid { display: grid; gap: 6px; }
+.loja-row { display: grid; grid-template-columns: 54px repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center; }
+.loja-row > span { font: 500 11px var(--font-mono); color: var(--tp-muted); text-transform: uppercase; }
+.loja-head span { font: 500 10px var(--font-mono); color: var(--tp-muted); text-transform: uppercase; letter-spacing: 0.04em; text-align: center; }
+.chipbtn { height: 26px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.18); cursor: pointer; }
+.chipbtn:focus-visible { outline: 2px solid var(--tp-blue); outline-offset: 2px; }
+.loja-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.tp-orders-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+/* rodapé: modo, velocidade e comandos */
+.tp-foot { display: flex; align-items: center; gap: 10px 12px; padding: 8px 10px; border-top: 1px solid var(--tp-line); background: var(--tp-card); flex-wrap: wrap; }
+.tp-mode { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.tp-mode i { width: 10px; height: 10px; border-radius: 50%; background: var(--go); }
+.tp-mode.alarm i { background: var(--stop); }
+.tp-mode.wait i { background: var(--wait); }
+.tp-speed { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--tp-muted); margin-left: auto; }
+.tp-speed .form-range { width: 110px; }
+.tp-speed output { font: 600 12px var(--font-mono); color: var(--tp-ink); min-width: 38px; }
+.tp-ctrl { display: flex; gap: 6px; }
+.tp-ctrl button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--tp-line); background: var(--tp-screen); color: var(--tp-ink); display: grid; place-items: center; cursor: pointer; }
+.tp-ctrl button:hover { border-color: var(--tp-blue); color: var(--tp-blue); }
+.tp-ctrl button:focus-visible { outline: 2px solid var(--tp-blue); outline-offset: 2px; }
+
+/* ---------- Barra de controle ---------- */
+.toolbar {
+  grid-column: 1; grid-row: 2; justify-self: center; max-width: 100%;
+  display: grid; gap: 6px; padding: 8px;
+  background: var(--panel); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+.tb-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.btn.tb {
+  --bs-btn-padding-y: 7px; --bs-btn-padding-x: 12px; --bs-btn-font-size: 13px; --bs-btn-font-weight: 600; --bs-btn-line-height: 1; --bs-btn-border-radius: 6px;
+  --bs-btn-color: var(--ink); --bs-btn-bg: var(--btn); --bs-btn-border-color: var(--line);
+  --bs-btn-hover-color: var(--ink); --bs-btn-hover-bg: var(--btn-hover); --bs-btn-hover-border-color: var(--line);
+  --bs-btn-active-color: var(--ink); --bs-btn-active-bg: var(--btn-hover); --bs-btn-active-border-color: var(--line);
+  min-height: 32px; font-family: var(--font-body); white-space: nowrap;
+}
+.btn.tb.on { --bs-btn-color: var(--go-ink); --bs-btn-bg: var(--go); --bs-btn-border-color: var(--go); --bs-btn-hover-color: var(--go-ink); --bs-btn-hover-bg: #4fd27e; --bs-btn-hover-border-color: #4fd27e; --bs-btn-active-color: var(--go-ink); --bs-btn-active-bg: #4fd27e; }
+.btn.tb.danger { --bs-btn-color: var(--stop-ink); --bs-btn-bg: var(--stop); --bs-btn-border-color: var(--stop); --bs-btn-hover-color: var(--stop-ink); --bs-btn-hover-bg: #d63a3f; --bs-btn-hover-border-color: #d63a3f; --bs-btn-active-bg: #d63a3f; }
+.btn.tb.warn { --bs-btn-color: var(--wait-ink); --bs-btn-bg: var(--wait); --bs-btn-border-color: var(--wait); --bs-btn-hover-color: var(--wait-ink); --bs-btn-hover-bg: #e3a42e; --bs-btn-hover-border-color: #e3a42e; --bs-btn-active-bg: #e3a42e; }
+.btn.tb:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; box-shadow: none; }
+.tb-sep { width: 1px; height: 22px; margin: 0 3px; background: var(--line); flex: none; }
+.tb-select .form-select { min-height: 32px; width: auto; font: 600 13px/1 var(--font-body); background-color: var(--btn); border-color: var(--line); color: var(--ink); }
+.toast-container { z-index: 20; pointer-events: auto; }
+.toast { font-size: 13px; }
+.hud.open .toolbar { overflow-x: auto; }
+.hud.open .tb-row { flex-wrap: nowrap; justify-content: flex-start; }
+
+/* ---------- Rótulos 3D ---------- */
+.tag {
+  padding: 5px 8px; border-radius: 4px; background: rgba(22, 23, 26, 0.9); color: var(--ink);
+  font: 600 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.tag b { color: var(--go); margin-right: 6px; font-weight: 600; }
+.tag.port { font-size: 10px; letter-spacing: 0.02em; text-transform: none; font-weight: 500; border: 1px solid var(--go); }
+.tag.port b { margin-right: 4px; }
+
+/* ---------- Telas menores ---------- */
+@media (max-width: 860px) {
+  .toolbar { width: 100%; overflow-x: auto; justify-self: stretch; }
+  .tb-row { flex-wrap: nowrap; justify-content: flex-start; }
+  .btn.tb, .tb-select .form-select { min-height: 40px; }
+}
+@media (max-width: 599px) {
+  .hud.open { grid-template-columns: minmax(0, 1fr); }
+  .side {
+    position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; height: 66vh;
+    padding: 0 max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    animation: sheet 0.3s ease both;
+  }
+  @keyframes sheet { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+  .hint { left: max(16px, env(safe-area-inset-left, 0px)); max-width: none; text-align: left; }
+  .hint-top { justify-content: flex-start; }
+  .tp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tp-file { display: none; }
+}
+@media (pointer: coarse) { .btn.tb, .tb-select .form-select { min-height: 40px; } .tp-ctrl button { width: 40px; height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .progress-bar, .tp-gripbar i { transition: none; } .side { animation: none; } }
+</style>
+<style>body{margin:0}</style>
+</head>
+<body>
+
+<div id="stage" role="img" aria-label="Bancada 3 em 3D: robô UR3e montando Smart Blocks sobre a bancada de montagem"></div>
+
+<div class="hud" id="hud">
+  <div class="hint" id="hint">
+    <p class="hint-top"><span class="hint-eyebrow">Bancada 3 · Montagem</span><span class="badge aguardando" id="st-badge">Aguardando</span></p>
+    <p class="hint-text">Clique no robô ou no painel de comando da máquina.</p>
+  </div>
+
+  <aside class="side" id="side" hidden>
+    <!-- Teach pendant do UR3e: abre ao clicar no robô -->
+    <section class="device" id="dev-robo" data-dev="robo" hidden aria-labelledby="robo-title">
+      <div class="tp-frame">
+        <div class="tp-head">
+          <h2 class="tp-title" id="robo-title" tabindex="-1">UR3e · Teach pendant</h2>
+          <button class="tp-estop" type="button" data-estop="teach pendant" aria-label="Parada de emergência do robô"></button>
+          <button class="tp-close" type="button" data-close aria-label="Fechar teach pendant"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
+        </div>
+        <div class="tp-screen" data-bs-theme="light">
+          <div class="tp-bar">
+            <div class="tp-tabs nav nav-pills" role="tablist" aria-label="Telas do teach pendant">
+              <button type="button" class="nav-link active" role="tab" data-bs-toggle="pill" data-bs-target="#robo-executar" aria-controls="robo-executar" aria-selected="true" data-tab="executar">Executar</button>
+              <button type="button" class="nav-link" role="tab" data-bs-toggle="pill" data-bs-target="#robo-programa" aria-controls="robo-programa" aria-selected="false" data-tab="programa">Programa</button>
+              <button type="button" class="nav-link" role="tab" data-bs-toggle="pill" data-bs-target="#robo-instalacao" aria-controls="robo-instalacao" aria-selected="false" data-tab="instalacao">Instalação</button>
+              <button type="button" class="nav-link" role="tab" data-bs-toggle="pill" data-bs-target="#robo-mover" aria-controls="robo-mover" aria-selected="false" data-tab="mover">Mover</button>
+              <button type="button" class="nav-link" role="tab" data-bs-toggle="pill" data-bs-target="#robo-es" aria-controls="robo-es" aria-selected="false" data-tab="es">E/S</button>
+            </div>
+            <div class="tp-file"><span>Programa</span><b>Smart40.urp</b></div>
+            <span class="tp-state IDLE" id="tp-state">IDLE</span>
+          </div>
+          <div class="tp-body tab-content">
+            <div class="tp-page tab-pane fade show active" id="robo-executar" data-page="executar" role="tabpanel" aria-label="Executar">
+              <div class="tp-card">
+                <p class="tp-sec">Juntas (°)</p>
+                <div class="tp-joints" id="tp-joints"></div>
+                <p class="tp-sec">TCP na base</p>
+                <dl class="tp-tcp" id="tp-tcp"></dl>
+              </div>
+              <div class="tp-card">
+                <p class="tp-sec">Linha atual</p>
+                <p class="tp-line"><code id="tp-line-kind">MoveJ</code><span id="tp-line-label">Pronto</span></p>
+                <p class="tp-note" id="tp-agora">Iniciando o ciclo de montagem</p>
+                <div class="progress tp-progress" id="tp-bar" role="progressbar" aria-label="Progresso do pedido" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar" style="width:0%"></div></div>
+              </div>
+            </div>
+            <div class="tp-page tab-pane fade" id="robo-programa" data-page="programa" role="tabpanel" aria-label="Programa">
+              <div class="tp-card">
+                <p class="tp-sec">Smart40.urp · função no registrador inteiro 1</p>
+                <ol class="tp-tree" id="tp-tree"></ol>
+              </div>
+            </div>
+            <div class="tp-page tab-pane fade" id="robo-instalacao" data-page="instalacao" role="tabpanel" aria-label="Instalação">
+              <div class="tp-card">
+                <p class="tp-sec">Rede · controlador UR3e</p>
+                <dl class="tp-kv">
+                  <dt>Host</dt><dd>192.168.0.20</dd>
+                  <dt>Tempo real</dt><dd><i class="dot warn" id="dot-rt"></i>RTDE · porta 30003</dd>
+                  <dt>WebSocket</dt><dd><i class="dot warn" id="dot-ws"></i>wss://192.168.0.20:8082/realtime</dd>
+                  <dt>Cinemática</dt><dd>https://192.168.0.20/api/kinematics</dd>
+                  <dt>Segurança</dt><dd>Bearer token · TLS</dd>
+                  <dt>Fonte</dt><dd id="net-src">Simulação local</dd>
+                </dl>
+                <form class="tp-form" id="net-form">
+                  <label class="form-label mb-0" for="net-token">Token do controlador</label>
+                  <div class="input-group input-group-sm">
+                    <input id="net-token" class="form-control" type="password" autocomplete="off" placeholder="Bearer token">
+                    <button type="submit" class="btn btn-primary" id="net-connect">Conectar</button>
+                  </div>
+                  <p class="tp-note" id="net-msg">Sem conexão com o robô, o gêmeo roda a simulação local do ciclo.</p>
+                </form>
+              </div>
+              <div class="row row-cols-1 row-cols-xl-2 g-2">
+                <div class="col"><div class="tp-card">
+                  <p class="tp-sec">Definition of Done</p>
+                  <ul class="kv">
+                    <li><span>Render &gt; 30 FPS</span><b id="m-fps">—</b></li>
+                    <li><span>Comando &lt; 50 ms</span><b id="m-lat">—</b></li>
+                    <li><span>Keep-alive</span><b id="m-ka">—</b></li>
+                  </ul>
+                </div></div>
+                <div class="col"><div class="tp-card">
+                  <p class="tp-sec">Checklist de prontidão</p>
+                  <ul class="checks">
+                    <li><i class="dot warn" id="ck-conn"></i><span>Portas 30003 e 8082 conectadas</span></li>
+                    <li><i class="dot" id="ck-stream"></i><span>Coordenadas e juntas em tempo real</span></li>
+                    <li><i class="dot" id="ck-state"></i><span>Estados IDLE, MOVING, PAUSED e EMERGENCY_STOP</span></li>
+                    <li><i class="dot" id="ck-stop"></i><span>Parada por interrupção ou keep-alive</span></li>
+                  </ul>
+                </div></div>
+              </div>
+            </div>
+            <div class="tp-page tab-pane fade" id="robo-mover" data-page="mover" role="tabpanel" aria-label="Mover">
+              <div class="tp-card">
+                <p class="tp-sec">Posição da ferramenta na base</p>
+                <div class="tp-big"><div><span>X (mm)</span><b id="mv0">0.0</b></div><div><span>Y (mm)</span><b id="mv1">0.0</b></div><div><span>Z (mm)</span><b id="mv2">0.0</b></div></div>
+                <div class="tp-big small"><div><span>Rx (rad)</span><b id="mv3">0.000</b></div><div><span>Ry (rad)</span><b id="mv4">0.000</b></div><div><span>Rz (rad)</span><b id="mv5">0.000</b></div></div>
+              </div>
+              <div class="tp-card">
+                <p class="tp-sec">Garra SCHUNK Co-act EGH</p>
+                <div class="tp-gripbar"><i id="mv-grip"></i></div>
+                <p class="tp-note" id="mv-grip-text">Aberta · 85 mm</p>
+              </div>
+              <p class="tp-note">Movimento manual bloqueado enquanto o programa automático estiver rodando.</p>
+            </div>
+            <div class="tp-page tab-pane fade" id="robo-es" data-page="es" role="tabpanel" aria-label="Entradas e saídas">
+              <div class="tp-card">
+                <p class="tp-sec">Registradores PROFINET · Smart40.urp</p>
+                <ul class="tp-io">
+                  <li><i class="dot on" id="reg-ob"></i><code>BOOL OUT 1</code><span>Robô pronto para a próxima função</span></li>
+                  <li><i class="dot" id="reg-ib"></i><code>BOOL IN 1</code><span>CLP enviou uma função</span></li>
+                  <li><i class="dot on" id="reg-ii"></i><code>INT IN 1</code><span id="reg-ii-text">24 · Home</span></li>
+                </ul>
+              </div>
+              <div class="tp-card">
+                <p class="tp-sec">Ferramenta · IO-Link</p>
+                <ul class="tp-io">
+                  <li><i class="dot" id="rio-grip"></i><code>IO-Link</code><span id="rio-grip-text">Garra EGH aberta · 85 mm</span></li>
+                  <li><i class="dot on" id="rio-led"></i><code>LED</code><span id="rio-led-text">Anel de LED verde · operando</span></li>
+                </ul>
+              </div>
+              <div class="tp-card">
+                <p class="tp-sec">Entradas e saídas digitais</p>
+                <ul class="tp-io">
+                  <li><i class="dot on" id="rio-estop"></i><code>%I0.1</code><span>Emergência (DI1)</span></li>
+                  <li><i class="dot" id="rio-base"></i><code>%I0.3</code><span>Base na posição de translado</span></li>
+                  <li><i class="dot" id="rio-vac"></i><code>%Q0.1</code><span>Vácuo da ventosa ZPT25</span></li>
+                  <li><i class="dot" id="rio-shuttle"></i><code>%Q0.2</code><span>Avanço da base de translado</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="tp-foot">
+            <span class="tp-mode" id="tp-mode"><i></i><span id="tp-mode-text">Normal</span></span>
+            <label class="tp-speed" for="tp-speed">Velocidade <input type="range" class="form-range" id="tp-speed" min="10" max="100" step="5" value="100"><output id="tp-speed-out" for="tp-speed">100%</output></label>
+            <div class="tp-ctrl">
+              <button type="button" id="tp-play" aria-label="Executar programa"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2l9 5-9 5z" fill="currentColor"/></svg></button>
+              <button type="button" id="tp-pause" aria-label="Pausar programa"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2h3v10H3zM8 2h3v10H8z" fill="currentColor"/></svg></button>
+              <button type="button" id="tp-stop" aria-label="Parar programa"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3h8v8H3z" fill="currentColor"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Painel de comando (CLP S7-1500 + IHM): abre ao clicar no painel da máquina -->
+    <section class="device" id="dev-painel" data-dev="painel" hidden aria-labelledby="painel-title">
+      <div class="tp-frame">
+        <div class="tp-head">
+          <h2 class="tp-title" id="painel-title" tabindex="-1">Painel de comando · Bancada 3</h2>
+          <button class="tp-estop" type="button" data-estop="painel de comando" aria-label="Parada de emergência da bancada"></button>
+          <button class="tp-close" type="button" data-close aria-label="Fechar painel de comando"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
+        </div>
+        <div class="tp-screen" data-bs-theme="light">
+          <div class="tp-bar">
+            <div class="tp-tabs nav nav-pills" role="tablist" aria-label="Telas do painel de comando">
+              <button type="button" class="nav-link active" role="tab" data-bs-toggle="pill" data-bs-target="#painel-status" aria-controls="painel-status" aria-selected="true" data-tab="status">Status</button>
+              <button type="button" class="nav-link" role="tab" data-bs-toggle="pill" data-bs-target="#painel-ordens" aria-controls="painel-ordens" aria-selected="false" data-tab="ordens">Ordens</button>
+              <button type="button" class="nav-link" role="tab" data-bs-toggle="pill" data-bs-target="#painel-es" aria-controls="painel-es" aria-selected="false" data-tab="es">E/S</button>
+              <button type="button" class="nav-link" role="tab" data-bs-toggle="pill" data-bs-target="#painel-eventos" aria-controls="painel-eventos" aria-selected="false" data-tab="eventos">Eventos</button>
+            </div>
+            <div class="tp-file"><span>IHM KTP700 · CLP S7-1500</span><b>3 · Montagem</b></div>
+            <span class="tp-state PAUSED" id="pn-state">AGUARDANDO</span>
+          </div>
+          <div class="tp-body tab-content">
+            <div class="tp-page tab-pane fade show active" id="painel-status" data-page="status" role="tabpanel" aria-label="Status">
+              <div class="tp-card">
+                <p class="tp-sec">Agora</p>
+                <p class="tp-now" id="now-text">Iniciando o ciclo de montagem</p>
+                <div class="progress tp-progress" id="now-bar" role="progressbar" aria-label="Progresso do pedido" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar" style="width:0%"></div></div>
+              </div>
+              <div class="tp-card">
+                <p class="tp-sec">Indicadores · MES</p>
+                <div class="row row-cols-2 row-cols-sm-4 g-2 tp-kpis">
+                  <div class="col"><b id="k-done">2</b><span>OPs concluídas</span></div>
+                  <div class="col"><b id="k-wip">3</b><span>Em produção</span></div>
+                  <div class="col"><b id="k-lead">148 s</b><span>Lead time</span></div>
+                  <div class="col"><b id="k-time">03:04</b><span>Tempo</span></div>
+                </div>
+              </div>
+              <div class="tp-card">
+                <details class="tp-more">
+                  <summary>Sobre a bancada 3</summary>
+                  <p>Segue o programa Smart40.urp: o robô avisa que está pronto (bool out 1) e o CLP manda a função pelo registrador inteiro 1. Funções 1 a 3 pegam a base na esteira e colocam em B1, B2 ou B3 (1 andar em B3; 2 andares em B1 e B3; 3 andares em B1, B2 e B3). Para cada lâmina: 4 a 6 pegam no processo, 7 mostra à câmera, 8 descarta se reprovada e espera o toque do operador, 9 a 17 anexam em L1 (esquerda), L3 (direita) e L2 (trás). Depois 18 tampa o B3, 19 ou 20 empilham os andares em B1, e 21 ou 22 devolvem o pedido à esteira.</p>
+                  <p class="muted">CLP S7-1500 · IHM KTP700 · Universal Robots UR3e (alcance 500 mm, carga 3 kg) · garra SCHUNK Co-act EGH (IO-Link, anel de LED de status) · câmera MVISIA · magazine de tampa e base de montagem · rampa alimentadora de Smart Block · base de translado com ventosa ZPT25 · válvulas</p>
+                </details>
+              </div>
+            </div>
+            <div class="tp-page tab-pane fade" id="painel-ordens" data-page="ordens" role="tabpanel" aria-label="Ordens">
+              <div class="tp-card">
+                <p class="tp-sec">Ordens de produção · MES</p>
+                <ul class="tp-orders" id="orders"></ul>
+                <div class="tp-orders-foot"><button type="button" class="btn btn-sm btn-outline-primary" id="btn-loja" aria-expanded="false" aria-controls="loja">Novo pedido</button></div>
+                <div class="loja" id="loja" hidden>
+                  <p class="tp-sec">Loja virtual · novo pedido</p>
+                  <fieldset>
+                    <legend>Andares</legend>
+                    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="loja-n" id="loja-n1" value="1"><label class="form-check-label" for="loja-n1">1</label></div>
+                    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="loja-n" id="loja-n2" value="2" checked><label class="form-check-label" for="loja-n2">2</label></div>
+                    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="loja-n" id="loja-n3" value="3"><label class="form-check-label" for="loja-n3">3</label></div>
+                  </fieldset>
+                  <div class="loja-grid" id="loja-grid"></div>
+                  <p class="tp-note">Toque numa cor para trocar. A base aceita azul, vermelho ou preto.</p>
+                  <div class="loja-actions">
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="loja-cancel">Cancelar</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="loja-send">Enviar pedido</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tp-page tab-pane fade" id="painel-es" data-page="es" role="tabpanel" aria-label="Entradas e saídas do CLP">
+              <div class="tp-card">
+                <p class="tp-sec">CLP S7-1500</p>
+                <ul class="tp-io">
+                  <li><i class="dot on" id="io-estop"></i><code>%I0.1</code><span>Emergência (DI1)</span></li>
+                  <li><i class="dot" id="io-base"></i><code>%I0.3</code><span>Base na posição de translado</span></li>
+                  <li><i class="dot warn" id="io-status"></i><code>%Q0.0</code><span>Status do processo ao Smart Sense</span></li>
+                  <li><i class="dot" id="io-vac"></i><code>%Q0.1</code><span>Vácuo da ventosa ZPT25</span></li>
+                  <li><i class="dot" id="io-shuttle"></i><code>%Q0.2</code><span>Avanço da base de translado</span></li>
+                  <li><i class="dot" id="io-grip"></i><code>IO-Link</code><span id="io-grip-text">Garra EGH aberta · 85 mm</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="tp-page tab-pane fade" id="painel-eventos" data-page="eventos" role="tabpanel" aria-label="Eventos">
+              <div class="tp-card">
+                <p class="tp-sec">Eventos</p>
+                <ol class="tp-events" id="events"></ol>
+              </div>
+            </div>
+          </div>
+          <div class="tp-foot">
+            <span class="tp-mode wait" id="pn-mode"><i></i><span id="pn-mode-text">Automático</span></span>
+            <div class="tp-speed" role="group" aria-label="Velocidade da simulação">Simulação
+              <div class="btn-group btn-group-sm" id="pn-speed">
+                <button type="button" class="btn btn-outline-primary" data-speed="1" aria-pressed="false">1×</button>
+                <button type="button" data-speed="2" class="btn btn-outline-primary active" aria-pressed="true">2×</button>
+                <button type="button" class="btn btn-outline-primary" data-speed="4" aria-pressed="false">4×</button>
+              </div>
+            </div>
+            <div class="tp-ctrl">
+              <button type="button" id="pn-play" aria-label="Iniciar ou retomar o ciclo"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2l9 5-9 5z" fill="currentColor"/></svg></button>
+              <button type="button" id="pn-pause" aria-label="Pausar o ciclo"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2h3v10H3zM8 2h3v10H8z" fill="currentColor"/></svg></button>
+              <button type="button" id="pn-stop" aria-label="Parar o ciclo"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3h8v8H3z" fill="currentColor"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+  <nav class="toolbar" aria-label="Controles do gêmeo digital">
+    <div class="tb-row btn-toolbar">
+      <button type="button" class="btn tb" id="btn-clear" data-bs-toggle="tooltip" data-bs-title="Esconde ou mostra os painéis" aria-pressed="false">Limpar tela</button>
+      <button type="button" class="btn tb on" id="btn-pause" data-bs-toggle="tooltip" data-bs-title="Pausa ou retoma o programa do robô" aria-pressed="false">Pausar</button>
+      <label class="tb-select"><span class="sr-only">Velocidade da simulação</span>
+        <select class="form-select form-select-sm" id="sel-speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+      </label>
+      <button type="button" class="btn tb danger" id="btn-estop" data-bs-toggle="tooltip" data-bs-title="Parada de emergência (EMERGENCY_STOP)">Emergência</button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button type="button" class="btn tb view on" data-view="geral" data-bs-toggle="tooltip" data-bs-title="Vista geral da bancada" aria-pressed="true">Geral</button>
+      <button type="button" class="btn tb view" data-view="montagem" data-bs-toggle="tooltip" data-bs-title="Ninhos B1, B2 e B3" aria-pressed="false">Montagem</button>
+      <button type="button" class="btn tb view" data-view="robo" data-bs-toggle="tooltip" data-bs-title="Close no UR3e" aria-pressed="false">Robô UR3e</button>
+      <button type="button" class="btn tb view" data-view="visao" data-bs-toggle="tooltip" data-bs-title="Câmera MVISIA" aria-pressed="false">Visão</button>
+      <button type="button" class="btn tb view" data-view="translado" data-bs-toggle="tooltip" data-bs-title="Esteira e translado" aria-pressed="false">Translado</button>
+    </div>
+    <div class="tb-row btn-toolbar">
+      <button type="button" class="btn tb" id="btn-painel" data-bs-toggle="tooltip" data-bs-title="Abre o painel de comando (CLP + IHM)" aria-pressed="false">Painel de comando</button>
+      <button type="button" class="btn tb" id="btn-pendant" data-bs-toggle="tooltip" data-bs-title="Abre o teach pendant do UR3e" aria-pressed="false">Teach pendant</button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button type="button" class="btn tb" id="btn-rede" data-bs-toggle="tooltip" data-bs-title="Rede, token e Definition of Done" aria-pressed="false">Rede</button>
+      <button type="button" class="btn tb" id="btn-portas" data-bs-toggle="tooltip" data-bs-title="Mostra portas e sinais de cada equipamento" aria-pressed="false">Portas</button>
+      <button type="button" class="btn tb on" id="btn-rotulos" data-bs-toggle="tooltip" data-bs-title="Mostra os rótulos 3D" aria-pressed="true">Rótulos</button>
+      <button type="button" class="btn tb on" id="btn-hd" data-bs-toggle="tooltip" data-bs-title="Liga a oclusão ambiente e sombras em alta" aria-pressed="true">Gráficos HD</button>
+    </div>
+  </nav>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* =====================================================================
+   1. Configuração · Grupo 3 (Robô UR)
+   ===================================================================== */
+const CONFIG = {
+  host: '192.168.0.20',
+  wsUrl: 'wss://192.168.0.20:8082/realtime',   // API WebSocket (TLS)
+  kinematicsUrl: 'https://192.168.0.20/api/kinematics',
+  keepAliveMs: 300,      // sem telemetria por mais que isso → parada
+  maxCmdMs: 50,          // DoD: resposta a comando
+  minFps: 30,            // DoD: taxa de atualização
+};
+const DEG = Math.PI / 180;
+const $ = (id) => document.getElementById(id);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ui = { hd: innerWidth > 860, labels: true, ports: false, clean: false, view: 'geral', open: null, tab: { robo: 'executar', painel: 'status' }, userMoved: false };
+// estado da simulação e do link com o robô (declarados cedo: as texturas da IHM leem daqui)
+const sim = { clock: 184, speed: 2, paused: false, estop: false, waiting: false, step: '24', progress: 0, nextOrder: 240 };
+const io = { base: false, vac: false, shuttle: false };
+const link = { ws: null, live: false, lastPacket: 0, pending: new Map(), latency: null, localCmd: null };
+let liveState = null;
+const seenStates = new Set();
+
+/* =====================================================================
+   2. Cinemática do UR3e (DH padrão, base com z para cima)
+   ===================================================================== */
+const UR = {
+  d: [0.15185, 0, 0, 0.13105, 0.08535, 0.0921],
+  a: [0, -0.24355, -0.2132, 0, 0, 0],
+  al: [Math.PI / 2, 0, 0, Math.PI / 2, -Math.PI / 2, 0],
+};
+const TOOL = 0.13; // TCP: centro dos mordentes, a partir do flange (m)
+function dh(t, d, a, al) {
+  const ct = Math.cos(t), st = Math.sin(t), ca = Math.cos(al), sa = Math.sin(al);
+  return [ct, -st * ca, st * sa, a * ct, st, ct * ca, -ct * sa, a * st, 0, sa, ca, d, 0, 0, 0, 1];
+}
+function mul4(A, B) {
+  const C = new Array(16);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++)
+    C[r * 4 + c] = A[r * 4] * B[c] + A[r * 4 + 1] * B[4 + c] + A[r * 4 + 2] * B[8 + c] + A[r * 4 + 3] * B[12 + c];
+  return C;
+}
+const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const T_TOOL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, TOOL, 0, 0, 0, 1];
+function fk(q) {
+  const frames = [I4];
+  let T = I4;
+  for (let i = 0; i < 6; i++) { T = mul4(T, dh(q[i], UR.d[i], UR.a[i], UR.al[i])); frames.push(T); }
+  return { frames, tcp: mul4(T, T_TOOL) };
+}
+const colOf = (T, c) => [T[c], T[4 + c], T[8 + c]];
+const vsub = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
+const vcross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+function solve6(A, b) {
+  const n = 6, M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const d = M[c][c] || 1e-12;
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / d;
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  return M.map((row, i) => row[n] / (row[i] || 1e-12));
+}
+// Mínimos quadrados amortecidos (DLS) sobre o Jacobiano geométrico
+function ik(target, seed, maxIt = 120) {
+  const q = seed.slice(), w = [1, 1, 1, 0.35, 0.35, 0.35], lam2 = 0.0004;
+  let err = Infinity;
+  for (let it = 0; it < maxIt; it++) {
+    const { frames, tcp } = fk(q);
+    const p = [tcp[3], tcp[7], tcp[11]];
+    const ep = vsub(target.p, p);
+    const ex = vcross(colOf(tcp, 0), target.x), ey = vcross(colOf(tcp, 1), target.y), ez = vcross(colOf(tcp, 2), target.z);
+    const e = [ep[0], ep[1], ep[2], 0.5 * (ex[0] + ey[0] + ez[0]), 0.5 * (ex[1] + ey[1] + ez[1]), 0.5 * (ex[2] + ey[2] + ez[2])].map((v, i) => v * w[i]);
+    err = Math.hypot(...e);
+    if (err < 1e-6) break;
+    const J = [[], [], [], [], [], []];
+    for (let i = 0; i < 6; i++) {
+      const F = frames[i], z = colOf(F, 2), jv = vcross(z, vsub(p, [F[3], F[7], F[11]]));
+      const c6 = [jv[0], jv[1], jv[2], z[0], z[1], z[2]];
+      for (let r = 0; r < 6; r++) J[r][i] = c6[r] * w[r];
+    }
+    const JJt = [];
+    for (let r = 0; r < 6; r++) {
+      JJt.push([]);
+      for (let c = 0; c < 6; c++) {
+        let s = 0;
+        for (let k = 0; k < 6; k++) s += J[r][k] * J[c][k];
+        JJt[r].push(s + (r === c ? lam2 : 0));
+      }
+    }
+    const y = solve6(JJt, e), dq = [0, 0, 0, 0, 0, 0];
+    for (let k = 0; k < 6; k++) for (let r = 0; r < 6; r++) dq[k] += J[r][k] * y[r];
+    const mx = Math.max(...dq.map(Math.abs)), f = mx > 0.25 ? 0.25 / mx : 1;
+    for (let k = 0; k < 6; k++) q[k] += dq[k] * f;
+  }
+  return { q, err, ok: err < 1e-4 };
+}
+// Ferramenta apontando para baixo, mordentes (x da ferramenta) no ângulo psi
+function downPose(p, psi) {
+  const c = Math.cos(psi), s = Math.sin(psi);
+  return { p, x: [c, s, 0], y: [s, -c, 0], z: [0, 0, -1] };
+}
+const wrapNear = (a, ref) => { while (a - ref > Math.PI) a -= 2 * Math.PI; while (a - ref < -Math.PI) a += 2 * Math.PI; return a; };
+// Semente analítica: mantém o mesmo ramo de ombro/cotovelo em todo o ciclo
+function seedFor(p, psi, prev) {
+  const r = Math.max(UR.d[3] + 1e-3, Math.hypot(p[0], p[1]));
+  const q1 = wrapNear(Math.atan2(p[1], p[0]) + Math.PI - Math.asin(UR.d[3] / r), prev[0]);
+  return [q1, -95 * DEG, 105 * DEG, -100 * DEG, -90 * DEG, wrapNear(q1 + Math.PI / 2 - psi, prev[5])];
+}
+// Base do robô no tampo da bancada (x direita, y para cima, z para a esteira)
+const RB = [0, 0.017, 0.10];
+const toR = (p) => [p[0] - RB[0], -(p[2] - RB[2]), p[1] - RB[1]];
+const fromR = (r) => [r[0] + RB[0], r[2] + RB[1], -r[1] + RB[2]];
+
+/* =====================================================================
+   3. Renderização · estúdio preto, luz de produto e oclusão ambiente
+   ===================================================================== */
+const stage = $('stage');
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1, ui.hd ? 1.5 : 1.25);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(pixelRatio());
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x000000, 1);
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+scene.environmentIntensity = 0.6;
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.03, 60);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.35;
+controls.maxDistance = 16;
+controls.maxPolarAngle = 1.5;
+
+// luz de estúdio: chave suave, preenchimento, recorte frio por trás e lateral
+scene.add(new THREE.HemisphereLight(0xf2f5ff, 0x1b1b1d, 0.22));
+const key = new THREE.DirectionalLight(0xfff8ef, 3.1);
+key.position.set(-1.5, 3.4, 2.5);
+key.target.position.set(0, 0.7, 0.1);
+key.castShadow = true;
+Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 1.7, bottom: -1.4, near: 0.5, far: 9 });
+key.shadow.camera.updateProjectionMatrix();
+key.shadow.bias = -0.0003;
+key.shadow.normalBias = 0.015;
+key.shadow.mapSize.set(2048, 2048);
+scene.add(key, key.target);
+const rimLight = new THREE.DirectionalLight(0xdbe6ff, 1.5);
+rimLight.position.set(2.2, 2.6, -2.4);
+scene.add(rimLight);
+const kicker = new THREE.DirectionalLight(0xffffff, 0.55);
+kicker.position.set(2.8, 0.9, 1.0);
+scene.add(kicker);
+
+let composer = null;
+function buildComposer() {
+  try {
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.addPass(new RenderPass(scene, camera));
+    const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+    gtao.blendIntensity = 0.9;
+    gtao.updateGtaoMaterial({ radius: 0.12, distanceExponent: 1.6, thickness: 1.0, scale: 1.15, samples: 16 });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    composer.addPass(gtao);
+    composer.addPass(new OutputPass());
+    composer.setPixelRatio(pixelRatio());
+    composer.setSize(innerWidth, innerHeight);
+  } catch (err) {
+    console.warn('Oclusão ambiente indisponível', err);
+    composer = null;
+  }
+}
+
+/* =====================================================================
+   4. Materiais, texturas e utilitários de geometria
+   ===================================================================== */
+const canvasTextures = [];
+function canvasTex(w, h, draw, opts = {}) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  Object.assign(tex, opts);
+  const entry = { tex, ctx, draw, w, h, redraw() { this.draw(this.ctx, this.w, this.h); this.tex.needsUpdate = true; } };
+  entry.redraw();
+  canvasTextures.push(entry);
+  return entry;
+}
+const REP = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace };
+// mapas procedurais: alumínio escovado, pintura eletrostática e borracha da esteira
+const brushed = canvasTex(256, 256, (x, w, h) => {
+  x.fillStyle = '#8c8c8c'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1400; i++) { const g = 118 + Math.random() * 50; x.fillStyle = `rgba(${g},${g},${g},0.3)`; x.fillRect(Math.random() * w, Math.random() * h, 12 + Math.random() * 110, 1); }
+}, REP);
+const grain = canvasTex(256, 256, (x, w, h) => {
+  const img = x.createImageData(w, h);
+  for (let i = 0; i < img.data.length; i += 4) { const v = 112 + Math.random() * 32; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+  x.putImageData(img, 0, 0);
+}, REP);
+grain.tex.repeat.set(5, 5);
+const floorFade = canvasTex(512, 512, (x, w, h) => {
+  const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#9a9a9a'); g.addColorStop(0.7, '#262626'); g.addColorStop(1, '#000000');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+}, { colorSpace: THREE.NoColorSpace });
+const beltDraw = (x, w, h) => { x.fillStyle = '#19191b'; x.fillRect(0, 0, w, h); x.fillStyle = '#242427'; for (let i = 0; i < w; i += 8) x.fillRect(i, 0, 2, h); };
+const beltB = canvasTex(128, 16, beltDraw, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+const beltF = canvasTex(128, 16, beltDraw, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+
+const std = (color, roughness = 0.5, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+const phys = (color, extra = {}) => new THREE.MeshPhysicalMaterial({ color, ...extra });
+const M = {
+  floor: std(0x141517, 0.62, 0.0, { transparent: true, alphaMap: floorFade.tex, depthWrite: false }),
+  alu: std(0xbfc4ca, 0.66, 0.9, { roughnessMap: brushed.tex }),
+  aluDark: std(0x858b92, 0.7, 0.88, { roughnessMap: brushed.tex }),
+  steel: std(0xb7bdc4, 0.32, 1.0),
+  chrome: std(0xe4e7ea, 0.14, 1.0),
+  anod: std(0x1d1e21, 0.48, 0.65),
+  powder: std(0x1c1d20, 0.64, 0.25, { bumpMap: grain.tex, bumpScale: 0.6 }),
+  powderLight: std(0xd9dbde, 0.56, 0.08, { bumpMap: grain.tex, bumpScale: 0.4 }),
+  plasticBlack: std(0x151619, 0.46, 0.0),
+  plasticGray: std(0x8d939a, 0.5, 0.0),
+  duct: std(0x9ea3a8, 0.6, 0.0),
+  rubber: std(0x0f1011, 0.9, 0.0),
+  beltB: std(0xffffff, 0.86, 0.0, { map: beltB.tex, bumpMap: beltB.tex, bumpScale: 0.6 }),
+  beltF: std(0xffffff, 0.86, 0.0, { map: beltF.tex, bumpMap: beltF.tex, bumpScale: 0.6 }),
+  belt: std(0x18181a, 0.86, 0.0),
+  robot: phys(0xf2f3f4, { roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.28 }),
+  cap: phys(0x8ec7ea, { roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
+  seam: std(0x24272b, 0.5),
+  flange: std(0xa3a8ae, 0.28, 0.85),
+  gripper: std(0xd9dcdf, 0.36, 0.55, { roughnessMap: brushed.tex }),
+  finger: std(0x2f3237, 0.45, 0.35),
+  led: new THREE.MeshStandardMaterial({ color: 0x163d22, emissive: 0x39ff78, emissiveIntensity: 1.6, roughness: 0.35 }),
+  bowl: phys(0xd5dde3, { roughness: 0.18, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false }),
+  glass: phys(0xe6f3f8, { roughness: 0.03, metalness: 0, transparent: true, opacity: 0.18, clearcoat: 1, depthWrite: false }),
+  screenGlass: phys(0xffffff, { roughness: 0.04, metalness: 0, transparent: true, opacity: 0.09, clearcoat: 1, depthWrite: false }),
+  lens: phys(0x0b1622, { roughness: 0.05, metalness: 0.3, clearcoat: 1 }),
+  lid: phys(0xdcdee1, { roughness: 0.42, clearcoat: 0.25 }),
+  pad: std(0x4a4f56, 0.55, 0.3),
+  box: std(0xdcdee1, 0.54, 0.08, { bumpMap: grain.tex, bumpScale: 0.35 }),
+  bezel: std(0x7e848c, 0.5, 0.15),
+  red: phys(0xd2232d, { roughness: 0.3, clearcoat: 0.6 }),
+  yellow: std(0xf2c12e, 0.45),
+  green: phys(0x2fae55, { roughness: 0.3, clearcoat: 0.5 }),
+  blue: phys(0x2f6fd6, { roughness: 0.3, clearcoat: 0.5 }),
+  white: std(0xf0f0f0, 0.45),
+  tubeBlue: std(0x2a6bd0, 0.38, 0.0),
+  blueRing: std(0x1f5bc4, 0.4, 0.0),
+  tpFrame: phys(0xc9d9e3, { roughness: 0.48, clearcoat: 0.2 }),
+  tpBumper: std(0x6f7c86, 0.7, 0.0),
+  lampG: std(0x6fe39a, 0.3, 0, { emissive: 0x2fd468, emissiveIntensity: 0.6 }),
+  lampR: std(0xf0b2b6, 0.3, 0, { emissive: 0xe0525a, emissiveIntensity: 0.25 }),
+  ring: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff6ff, emissiveIntensity: 0.25, roughness: 0.3 }),
+};
+
+const geoCache = new Map();
+const G = (key, make) => { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); };
+function mesh(geo, mat, parent, x = 0, y = 0, z = 0, shadow = true) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = shadow;
+  m.receiveShadow = true;
+  if (parent) parent.add(m);
+  return m;
+}
+function box(w, h, d, mat, parent, x = 0, y = 0, z = 0) {
+  return mesh(G(`b${w}|${h}|${d}`, () => new THREE.BoxGeometry(w, h, d)), mat, parent, x, y, z, w * h * d > 2e-6);
+}
+function rbox(w, h, d, r, mat, parent, x = 0, y = 0, z = 0) {
+  return mesh(G(`rb${w}|${h}|${d}|${r}`, () => new RoundedBoxGeometry(w, h, d, 3, r)), mat, parent, x, y, z);
+}
+function orient(m, axis) {
+  if (axis === 'x') m.rotation.z = -Math.PI / 2;
+  else if (axis === 'z') m.rotation.x = Math.PI / 2;
+  return m;
+}
+function cyl(r, len, mat, parent, axis = 'y', x = 0, y = 0, z = 0, segs = 28) {
+  return orient(mesh(G(`c${r}|${len}|${segs}`, () => new THREE.CylinderGeometry(r, r, len, segs)), mat, parent, x, y, z, r > 0.007), axis);
+}
+function rcylGeo(r, len, b) {
+  const h = len / 2, n = 5, pts = [new THREE.Vector2(0, -h)];
+  for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + (i / n) * (Math.PI / 2); pts.push(new THREE.Vector2(r - b + Math.cos(a) * b, -h + b + Math.sin(a) * b)); }
+  for (let i = 0; i <= n; i++) { const a = (i / n) * (Math.PI / 2); pts.push(new THREE.Vector2(r - b + Math.cos(a) * b, h - b + Math.sin(a) * b)); }
+  pts.push(new THREE.Vector2(0, h));
+  return new THREE.LatheGeometry(pts, 40);
+}
+function rcyl(r, len, mat, parent, axis = 'y', x = 0, y = 0, z = 0, b = Math.min(0.006, r * 0.3, len * 0.3)) {
+  return orient(mesh(G(`rc${r}|${len}|${b}`, () => rcylGeo(r, len, b)), mat, parent, x, y, z), axis);
+}
+// perfil de alumínio estrutural com ranhura em T em cada face
+function slotShape(w, h) {
+  const m = Math.min(w, h), sw = Math.max(0.0035, m * 0.2) / 2, d = Math.max(0.003, m * 0.15);
+  const hw = w / 2, hh = h / 2, s = new THREE.Shape();
+  s.moveTo(-hw, -hh);
+  if (w >= 0.018) { s.lineTo(-sw, -hh); s.lineTo(-sw, -hh + d); s.lineTo(sw, -hh + d); s.lineTo(sw, -hh); }
+  s.lineTo(hw, -hh);
+  if (h >= 0.018) { s.lineTo(hw, -sw); s.lineTo(hw - d, -sw); s.lineTo(hw - d, sw); s.lineTo(hw, sw); }
+  s.lineTo(hw, hh);
+  if (w >= 0.018) { s.lineTo(sw, hh); s.lineTo(sw, hh - d); s.lineTo(-sw, hh - d); s.lineTo(-sw, hh); }
+  s.lineTo(-hw, hh);
+  if (h >= 0.018) { s.lineTo(-hw, sw); s.lineTo(-hw + d, sw); s.lineTo(-hw + d, -sw); s.lineTo(-hw, -sw); }
+  s.lineTo(-hw, -hh);
+  return s;
+}
+function prof(w, h, len, mat, parent, axis = 'z', x = 0, y = 0, z = 0) {
+  const geo = G(`p${w}|${h}|${len}`, () => { const g = new THREE.ExtrudeGeometry(slotShape(w, h), { depth: len, bevelEnabled: false }); g.translate(0, 0, -len / 2); return g; });
+  const m = mesh(geo, mat, parent, x, y, z);
+  if (axis === 'x') m.rotation.y = Math.PI / 2;
+  else if (axis === 'y') m.rotation.x = -Math.PI / 2;
+  return m;
+}
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function tube(points, r, mat, parent, segs = 40) {
+  return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => V(...p))), segs, r, 8), mat, parent);
+}
+// junta as peças estáticas por material: menos chamadas de desenho, mais FPS
+function bakeStatic(root, keep) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), buckets = new Map(), victims = [];
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.material.transparent || o.userData.dynamic) return;
+    for (let p = o; p && p !== root; p = p.parent) if (keep.has(p)) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.clearGroups();
+    g.applyMatrix4(inv.clone().multiply(o.matrixWorld));
+    const k = `${o.material.uuid}|${o.castShadow}`;
+    if (!buckets.has(k)) buckets.set(k, { mat: o.material, cast: o.castShadow, geos: [] });
+    buckets.get(k).geos.push(g);
+    victims.push(o);
+  });
+  for (const o of victims) o.removeFromParent();
+  for (const { mat, cast, geos } of buckets.values()) {
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    if (merged) mesh(merged, mat, root, 0, 0, 0, cast);
+  }
+}
+
+/* =====================================================================
+   5. Bancada 3: estrutura, gabinete, painel de comando e esteira
+   ===================================================================== */
+const rig = new THREE.Group();
+scene.add(rig);
+const floor = mesh(new THREE.CircleGeometry(3.2, 72), M.floor, scene, 0, 0, 0.2, false);
+floor.rotation.x = -Math.PI / 2;
+
+function wrapLines(ctx, text, maxW) {
+  const words = String(text).split(' '), lines = [];
+  let line = '';
+  for (const word of words) {
+    const t = line ? line + ' ' + word : word;
+    if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = word; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function hmiDraw(getData) {
+  return (x, w, h) => {
+    const d = getData();
+    x.fillStyle = '#0a0c0e'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#5ad37f'; x.fillRect(14, 14, w - 28, 44);
+    x.fillStyle = '#0b1a10'; x.font = '600 24px "IBM Plex Mono", monospace'; x.textAlign = 'left';
+    x.fillText(d.title, 26, 44);
+    x.fillStyle = d.color; x.beginPath(); x.arc(32, 92, 10, 0, Math.PI * 2); x.fill();
+    x.font = '600 26px "IBM Plex Mono", monospace'; x.fillText(d.status, 52, 101);
+    x.fillStyle = '#e9edf0'; x.font = '500 19px "IBM Plex Mono", monospace';
+    wrapLines(x, d.msg, w - 44).slice(0, 4).forEach((ln, i) => x.fillText(ln, 22, 142 + i * 25));
+    x.fillStyle = '#8f979f'; x.font = '400 17px "IBM Plex Mono", monospace';
+    x.fillText(d.sub, 22, h - 46);
+    x.fillStyle = '#2a2f34'; x.fillRect(22, h - 32, w - 44, 10);
+    x.fillStyle = '#5ad37f'; x.fillRect(22, h - 32, (w - 44) * Math.max(0, Math.min(1, d.progress)), 10);
+  };
+}
+const decal = canvasTex(512, 128, (x, w, h) => {
+  x.clearRect(0, 0, w, h);
+  x.fillStyle = '#4fd27e'; x.font = '700 92px "Barlow Condensed", "Arial Narrow", sans-serif'; x.textAlign = 'center';
+  x.fillText('SMART 4.0', w / 2, 98);
+});
+const boxBrand = canvasTex(256, 64, (x, w, h) => {
+  x.clearRect(0, 0, w, h);
+  x.fillStyle = '#7b8189'; x.font = 'italic 500 38px "IBM Plex Sans", sans-serif'; x.textAlign = 'right';
+  x.fillText('SMART 4.0', w - 8, 46);
+});
+const legends = canvasTex(512, 370, (x, w, h) => {
+  x.clearRect(0, 0, w, h);
+  x.fillStyle = '#41464d'; x.font = '600 17px "IBM Plex Sans", sans-serif'; x.textAlign = 'center';
+  [['SETUP', 91], ['START', 256], ['STOP', 421]].forEach(([t, cx]) => x.fillText(t, cx, 74));
+  [['RESET', 91], ['AUTOMÁTICO', 256], ['FALHA', 421]].forEach(([t, cx]) => x.fillText(t, cx, 330));
+});
+const estopPlate = canvasTex(256, 256, (x, w, h) => {
+  x.clearRect(0, 0, w, h);
+  x.fillStyle = '#f2c12e'; x.beginPath(); x.arc(128, 128, 126, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#1b1b1b'; x.font = '700 21px "IBM Plex Sans", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const txt = 'EMERGÊNCIA', span = 1.55;
+  [...txt].forEach((ch, i) => {
+    const a = Math.PI / 2 + span / 2 - ((i + 0.5) * span) / txt.length;
+    x.save(); x.translate(128 + Math.cos(a) * 106, 128 + Math.sin(a) * 106); x.rotate(a - Math.PI / 2); x.fillText(ch, 0, 0); x.restore();
+  });
+});
+const gaugeFace = canvasTex(128, 128, (x, w, h) => {
+  x.fillStyle = '#f2f2ef'; x.beginPath(); x.arc(64, 64, 63, 0, Math.PI * 2); x.fill();
+  const a0 = Math.PI * 0.75, span = Math.PI * 1.5;
+  x.strokeStyle = '#2fa84f'; x.lineWidth = 7; x.beginPath(); x.arc(64, 64, 49, a0 + span * 0.5, a0 + span * 0.72); x.stroke();
+  x.strokeStyle = '#1f1f1f'; x.lineWidth = 3;
+  for (let i = 0; i <= 10; i++) { const a = a0 + (i * span) / 10; x.beginPath(); x.moveTo(64 + Math.cos(a) * 42, 64 + Math.sin(a) * 42); x.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56); x.stroke(); }
+  const an = a0 + span * 0.6;
+  x.strokeStyle = '#c62828'; x.lineWidth = 4; x.beginPath(); x.moveTo(64, 64); x.lineTo(64 + Math.cos(an) * 47, 64 + Math.sin(an) * 47); x.stroke();
+  x.fillStyle = '#1f1f1f'; x.beginPath(); x.arc(64, 64, 6, 0, Math.PI * 2); x.fill();
+});
+const gaugeMat = new THREE.MeshStandardMaterial({ map: gaugeFace.tex, roughness: 0.25 });
+const decalMat = new THREE.MeshBasicMaterial({ map: decal.tex, transparent: true, toneMapped: false });
+const brandMat = new THREE.MeshBasicMaterial({ map: boxBrand.tex, transparent: true });
+const legendMat = new THREE.MeshStandardMaterial({ map: legends.tex, transparent: true, roughness: 0.6 });
+const estopMat = new THREE.MeshStandardMaterial({ map: estopPlate.tex, transparent: true, roughness: 0.5 });
+
+function button(parent, x, y, face, mat, kind) {
+  cyl(0.021, 0.006, M.chrome, parent, 'z', x, y, face + 0.003, 32);
+  rcyl(0.016, 0.014, mat, parent, 'z', x, y, face + 0.009, 0.004);
+  if (kind === 'knob') box(0.004, 0.024, 0.004, M.white, parent, x, y, face + 0.017);
+}
+function buildControlBox(hmiTex) {
+  const cb = new THREE.Group();
+  rbox(0.76, 0.27, 0.085, 0.01, M.box, cb);
+  const f = 0.0425;
+  rbox(0.30, 0.205, 0.014, 0.006, M.bezel, cb, -0.205, 0, f + 0.004);
+  const scr = new THREE.Mesh(G('hmiScr', () => new THREE.PlaneGeometry(0.232, 0.145)), new THREE.MeshBasicMaterial({ map: hmiTex, toneMapped: false }));
+  scr.position.set(-0.205, 0.02, f + 0.0115);
+  cb.add(scr);
+  const glassH = mesh(G('hmiGlass', () => new THREE.PlaneGeometry(0.24, 0.152)), M.screenGlass, cb, -0.205, 0.02, f + 0.0125, false);
+  glassH.renderOrder = 2;
+  for (let i = 0; i < 8; i++) box(0.018, 0.012, 0.004, M.white, cb, -0.3065 + i * 0.029, -0.074, f + 0.012);
+  button(cb, 0.03, 0.04, f, M.plasticBlack, 'knob');
+  button(cb, 0.088, 0.04, f, M.green);
+  button(cb, 0.146, 0.04, f, M.red);
+  button(cb, 0.03, -0.05, f, M.blue);
+  button(cb, 0.088, -0.05, f, M.lampG);
+  button(cb, 0.146, -0.05, f, M.lampR);
+  const leg = new THREE.Mesh(G('legends', () => new THREE.PlaneGeometry(0.18, 0.13)), legendMat);
+  leg.position.set(0.088, -0.035, f + 0.0008);
+  cb.add(leg);
+  cyl(0.044, 0.004, M.yellow, cb, 'z', 0.28, -0.005, f + 0.002, 40);
+  const plate = new THREE.Mesh(G('estopPlate', () => new THREE.CircleGeometry(0.044, 48)), estopMat);
+  plate.position.set(0.28, -0.005, f + 0.0042);
+  cb.add(plate);
+  cyl(0.022, 0.012, M.plasticBlack, cb, 'z', 0.28, -0.005, f + 0.009, 32);
+  rcyl(0.031, 0.022, M.red, cb, 'z', 0.28, -0.005, f + 0.026, 0.011);
+  const brand = new THREE.Mesh(G('brand', () => new THREE.PlaneGeometry(0.16, 0.04)), brandMat);
+  brand.position.set(0.25, 0.095, f + 0.001);
+  cb.add(brand);
+  cyl(0.011, 0.022, M.plasticBlack, cb, 'y', 0.3, -0.144, 0, 16);   // prensa-cabo
+  for (const sx of [-0.34, 0.34]) for (const sy of [-0.115, 0.115]) cyl(0.004, 0.003, M.steel, cb, 'z', sx, sy, f + 0.0015, 12);
+  return cb;
+}
+function buildBench(hmiTex) {
+  const g = new THREE.Group();
+  rig.add(g);
+  const P = 0.04;
+  // pés niveladores
+  for (const sx of [-0.58, 0.58]) for (const sz of [-0.37, 0.75]) {
+    cyl(0.026, 0.01, M.rubber, g, 'y', sx, 0.005, sz, 28);
+    cyl(0.0065, 0.05, M.steel, g, 'y', sx, 0.035, sz, 12);
+    cyl(0.015, 0.012, M.steel, g, 'y', sx, 0.028, sz, 6);
+  }
+  // estrutura em perfil 40×40 com ranhura
+  for (const sx of [-0.58, 0.58]) for (const sz of [-0.37, 0.75]) prof(P, P, 0.8, M.alu, g, 'y', sx, 0.46, sz);
+  for (const y of [0.08, 0.84]) {
+    for (const sz of [-0.37, 0.75]) prof(P, P, 1.12, M.alu, g, 'x', 0, y, sz);
+    for (const sx of [-0.58, 0.58]) prof(P, P, 1.08, M.alu, g, 'z', sx, y, 0.19);
+  }
+  prof(P, P, 1.12, M.alu, g, 'x', 0, 0.55, 0.75);
+  // fechamentos em chapa com pintura eletrostática
+  rbox(1.12, 0.72, 0.01, 0.002, M.powder, g, 0, 0.46, -0.37);
+  for (const sx of [-1, 1]) {
+    rbox(0.01, 0.72, 1.08, 0.002, M.powder, g, sx * 0.58, 0.46, 0.19);
+    for (let c = 0; c < 2; c++) for (let r = 0; r < 7; r++) box(0.004, 0.008, 0.11, M.plasticBlack, g, sx * 0.5865, 0.24 + r * 0.032, 0.02 + c * 0.32);
+  }
+  rbox(1.12, 0.27, 0.01, 0.002, M.powder, g, 0, 0.69, 0.75);
+  // portas frontais, dobradiças e fechaduras
+  for (const s of [-1, 1]) {
+    rbox(0.553, 0.425, 0.016, 0.004, M.powder, g, s * 0.2785, 0.3225, 0.762);
+    for (const hy of [0.17, 0.47]) cyl(0.0055, 0.045, M.steel, g, 'y', s * 0.553, hy, 0.772, 16);
+    cyl(0.012, 0.012, M.chrome, g, 'z', s * 0.032, 0.475, 0.776, 28);
+    box(0.003, 0.014, 0.004, M.plasticBlack, g, s * 0.032, 0.475, 0.783);
+  }
+  box(1.1, 0.05, 0.012, M.plasticBlack, g, 0, 0.035, 0.72);
+  const dec = new THREE.Mesh(G('decal', () => new THREE.PlaneGeometry(0.34, 0.085)), decalMat);
+  dec.position.set(-0.28, 0.24, 0.7712);
+  g.add(dec);
+  // tampo em perfil com ranhuras (placa T)
+  box(1.24, 0.02, 0.73, M.aluDark, g, 0, 0.876, -0.035);
+  const N = 25, pitch = 1.24 / N;
+  for (let i = 0; i < N; i++) rbox(pitch - 0.008, 0.014, 0.73, 0.0025, M.alu, g, -0.62 + pitch * (i + 0.5), 0.893, -0.035);
+  // faixa frontal (perfil largo) e dispositivos sobre ela
+  prof(0.12, 0.04, 1.24, M.alu, g, 'x', 0, 0.88, 0.74);
+  // unidade de conservação de ar: filtro-regulador com manômetro
+  const fx = -0.4, fz = 0.735;
+  box(0.06, 0.006, 0.05, M.aluDark, g, fx, 0.903, fz);
+  cyl(0.018, 0.006, M.plasticBlack, g, 'y', fx, 0.909, fz, 24);
+  cyl(0.016, 0.04, M.bowl, g, 'y', fx, 0.932, fz, 24);
+  rbox(0.046, 0.042, 0.046, 0.004, M.aluDark, g, fx, 0.973, fz);
+  cyl(0.0135, 0.02, M.plasticBlack, g, 'y', fx, 1.004, fz, 24);
+  cyl(0.0155, 0.012, M.chrome, g, 'z', fx, 0.973, fz + 0.028, 32);
+  const gauge = new THREE.Mesh(G('gauge', () => new THREE.CircleGeometry(0.0135, 32)), gaugeMat);
+  gauge.position.set(fx, 0.973, fz + 0.0342);
+  g.add(gauge);
+  for (const sx of [-1, 1]) cyl(0.006, 0.014, M.steel, g, 'x', fx + sx * 0.03, 0.973, fz, 16);
+  tube([[fx + 0.037, 0.973, fz], [fx + 0.06, 0.966, fz - 0.008], [fx + 0.082, 0.93, fz - 0.035], [fx + 0.095, 0.9, fz - 0.075]], 0.0028, M.tubeBlue, g);
+  tube([[fx - 0.037, 0.973, fz], [fx - 0.058, 0.965, fz - 0.01], [fx - 0.07, 0.93, fz - 0.05], [fx - 0.075, 0.9, fz - 0.075]], 0.0028, M.tubeBlue, g);
+  // hub IO-Link
+  rbox(0.11, 0.035, 0.05, 0.003, M.plasticBlack, g, -0.17, 0.9175, 0.735);
+  for (let i = 0; i < 3; i++) {
+    cyl(0.008, 0.012, M.steel, g, 'z', -0.205 + i * 0.035, 0.9175, 0.764, 16);
+    box(0.005, 0.003, 0.003, M.lampG, g, -0.193 + i * 0.035, 0.9355, 0.75);
+  }
+  tube([[-0.205, 0.9175, 0.77], [-0.215, 0.905, 0.79], [-0.235, 0.86, 0.79], [-0.24, 0.84, 0.775]], 0.003, M.rubber, g);
+  // painel de comando
+  const cb = buildControlBox(hmiTex);
+  cb.position.set(-0.17, 0.705, 0.83);
+  cb.rotation.x = -0.2;
+  g.add(cb);
+  return { g, cb };
+}
+// esteira em laço, do tamanho da bancada
+const CONV = { x0: -0.45, x1: 0.45, zb: 0.42, zf: 0.60, w: 0.076, y: 0.912 };
+function buildConveyor() {
+  const L = CONV.x1 - CONV.x0, cx = (CONV.x0 + CONV.x1) / 2, zc = (CONV.zb + CONV.zf) / 2, R = (CONV.zf - CONV.zb) / 2;
+  prof(0.03, 0.05, L, M.alu, rig, 'x', cx, 0.88, 0.355);
+  prof(0.03, 0.05, L, M.alu, rig, 'x', cx, 0.88, 0.665);
+  prof(0.05, 0.04, L, M.aluDark, rig, 'x', cx, 0.885, zc);
+  box(L, 0.004, 0.3, M.anod, rig, cx, 0.857, zc);
+  for (const [x, rot] of [[CONV.x1, 0], [CONV.x0, Math.PI]]) {
+    const end = mesh(G('convEnd', () => new THREE.CylinderGeometry(0.17, 0.17, 0.05, 48, 1, false, 0, Math.PI)), M.aluDark, rig, x, 0.88, zc);
+    end.rotation.y = rot;
+    const cap = mesh(G('convCap', () => new THREE.CylinderGeometry(0.06, 0.06, 0.054, 32, 1, false, 0, Math.PI)), M.anod, rig, x, 0.882, zc);
+    cap.rotation.y = rot;
+  }
+  beltB.tex.repeat.set(L / 0.04, 1);
+  beltF.tex.repeat.set(L / 0.04, 1);
+  box(L, 0.006, CONV.w, M.beltB, rig, cx, CONV.y - 0.003, CONV.zb);
+  box(L, 0.006, CONV.w, M.beltF, rig, cx, CONV.y - 0.003, CONV.zf);
+  for (const [x, start] of [[CONV.x1, -Math.PI / 2], [CONV.x0, Math.PI / 2]]) {
+    const ring = mesh(G('ring' + start, () => new THREE.RingGeometry(R - CONV.w / 2, R + CONV.w / 2, 48, 1, start, Math.PI)), M.belt, rig, x, CONV.y - 0.0005, zc, false);
+    ring.rotation.x = -Math.PI / 2;
+  }
+  const rail = (xa, xb, z) => box(xb - xa, 0.03, 0.014, M.alu, rig, (xa + xb) / 2, 0.925, z);
+  for (const [x, a0] of [[CONV.x1, -Math.PI / 2], [CONV.x0, Math.PI / 2]]) {
+    const geo = G('arcRail' + a0, () => {
+      const sh = new THREE.Shape();
+      sh.absarc(0, 0, 0.145, a0, a0 + Math.PI, false);
+      sh.absarc(0, 0, 0.131, a0 + Math.PI, a0, true);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false, curveSegments: 40 });
+      g.rotateX(-Math.PI / 2);
+      return g;
+    });
+    mesh(geo, M.alu, rig, x, 0.91, zc);
+  }
+  rail(CONV.x0, 0.235, 0.372);
+  rail(0.365, CONV.x1, 0.372);
+  rail(CONV.x0, CONV.x1, 0.648);
+  for (const bx of [-0.36, -0.05, 0.42]) for (const bz of [0.372, 0.648]) box(0.02, 0.022, 0.024, M.aluDark, rig, bx, 0.905, bz);
+  // motorredutor da esteira (lado esquerdo)
+  const mx = CONV.x0 - 0.205, mz = zc;
+  cyl(0.034, 0.12, M.plasticGray, rig, 'z', mx, 0.815, mz + 0.03, 32);
+  for (let i = 0; i < 6; i++) cyl(0.037, 0.004, M.plasticGray, rig, 'z', mx, 0.815, mz - 0.01 + i * 0.016, 32);
+  rbox(0.08, 0.08, 0.06, 0.006, M.plasticGray, rig, mx, 0.815, mz - 0.055);
+  rbox(0.045, 0.03, 0.045, 0.004, M.plasticGray, rig, mx, 0.862, mz + 0.035);
+  box(0.06, 0.03, 0.12, M.aluDark, rig, mx + 0.03, 0.855, mz - 0.03);
+}
+
+/* =====================================================================
+   6. Equipamento da montagem (UR3e, garra, câmera, magazine, translado)
+   ===================================================================== */
+const SB = { w: 0.07, h: 0.048, plate: 0.006, lw: 0.054, lh: 0.042, lt: 0.005, lid: 0.008 };
+const COLORS = { azul: 0x2f6fd6, vermelho: 0xd8343a, amarelo: 0xf2c230, verde: 0x2fa84f, preto: 0x303236, branco: 0xeeeeee };
+const CSS_COLORS = { azul: '#2f6fd6', vermelho: '#d8343a', amarelo: '#f2c230', verde: '#2fa84f', preto: '#303236', branco: '#eeeeee' };
+const colorMats = {};
+const colorMat = (name) => (colorMats[name] ??= phys(COLORS[name], { roughness: name === 'preto' ? 0.48 : 0.4, clearcoat: 0.3, clearcoatRoughness: 0.35 }));
+function makeFloor(color) {
+  const g = new THREE.Group(), m = colorMat(color);
+  rbox(SB.w, SB.plate, SB.w, 0.0015, m, g, 0, SB.plate / 2, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.006, 0.02, 0.006, m, g, sx * 0.032, SB.plate + 0.01, sz * 0.032);
+  box(SB.lw, SB.lh, SB.lt, m, g, 0, SB.plate + SB.lh / 2, 0.031);
+  g.userData = { color, lams: {} };
+  return g;
+}
+function makeLamina(color) { const m = box(SB.lw, SB.lh, SB.lt, colorMat(color)); m.userData.color = color; return m; }
+function makeLid() { const g = new THREE.Group(); rbox(SB.w, SB.lid, SB.w, 0.002, M.lid, g, 0, SB.lid / 2, 0); g.userData.dynamic = true; g.traverse((o) => { o.userData.dynamic = true; }); return g; }
+const SLOT = {
+  esquerda: { p: [-0.031, SB.plate + SB.lh / 2, 0], ry: Math.PI / 2, jaw: 'z' },
+  frontal: { p: [0, SB.plate + SB.lh / 2, -0.031], ry: 0, jaw: 'x' }, // L2 · lado de trás
+  direita: { p: [0.031, SB.plate + SB.lh / 2, 0], ry: Math.PI / 2, jaw: 'z' },
+};
+
+class Robot {
+  constructor(root) {
+    this.root = root;
+    this.links = [];
+    let parent = root;
+    for (let i = 0; i < 6; i++) { const L = new THREE.Group(); L.matrixAutoUpdate = false; parent.add(L); this.links.push(L); parent = L; }
+    this.anchor = new THREE.Group();
+    this.anchor.position.set(0, 0, TOOL);
+    this.links[5].add(this.anchor);
+    this.moving = 0;
+    this.speed = 1;
+    this.psi = Math.PI / 2;
+    this.setJoints([-150 * DEG, -100 * DEG, 100 * DEG, -90 * DEG, -90 * DEG, -60 * DEG]);
+  }
+  setJoints(q) {
+    this.q = q.slice();
+    for (let i = 0; i < 6; i++) {
+      this.links[i].matrix.set(...dh(q[i], UR.d[i], UR.a[i], UR.al[i]));
+      this.links[i].matrixWorldNeedsUpdate = true;
+    }
+  }
+  tcp() { const T = fk(this.q).tcp; return { p: fromR([T[3], T[7], T[11]]), psi: Math.atan2(T[4], T[0]), T }; }
+  solve(p, jaw, psiFix) {
+    const pr = toR(p);
+    let psi = psiFix;
+    if (psi === undefined) {
+      let best = Infinity;
+      for (const c of (jaw === 'x' ? [0, Math.PI] : [Math.PI / 2, -Math.PI / 2])) {
+        const cost = Math.abs(seedFor(pr, c, this.q)[5] - this.q[5]);
+        if (cost < best) { best = cost; psi = c; }
+      }
+    }
+    return { ...ik(downPose(pr, psi), seedFor(pr, psi, this.q)), psi };
+  }
+  async moveJ(p, jaw, o = {}) {
+    const s = this.solve(p, jaw, o.psi), q0 = this.q.slice(), q1 = s.q;
+    this.psi = s.psi;
+    const d = Math.max(...q1.map((v, i) => Math.abs(v - q0[i])));
+    const T = Math.max(o.minT ?? 0.45, d / (1.7 * this.speed));
+    let t = 0;
+    this.moving++;
+    try {
+      await act((dt) => { t += dt; const k = easeS(Math.min(1, t / T)); this.setJoints(q0.map((v, i) => v + (q1[i] - v) * k)); return t >= T; });
+    } finally { this.moving--; }
+  }
+  async moveL(p, o = {}) {
+    const start = this.tcp(), p0 = start.p;
+    const psi1 = o.psi ?? this.psi, psi0 = wrapNear(start.psi, psi1);
+    const dist = Math.hypot(p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]);
+    const T = Math.max(0.25, dist / ((o.v ?? 0.24) * this.speed));
+    let t = 0;
+    this.moving++;
+    try {
+      await act((dt) => {
+        t += dt;
+        const k = easeS(Math.min(1, t / T));
+        const pp = [p0[0] + (p[0] - p0[0]) * k, p0[1] + (p[1] - p0[1]) * k, p0[2] + (p[2] - p0[2]) * k];
+        this.setJoints(ik(downPose(toR(pp), psi0 + (psi1 - psi0) * k), this.q, 20).q);
+        return t >= T;
+      });
+    } finally { this.moving--; }
+    this.psi = psi1;
+  }
+}
+class Gripper {
+  constructor(fl, fr) { this.fl = fl; this.fr = fr; this.set(0.085); }
+  set(w) { this.w = w; this.fl.position.x = -(w / 2 + 0.006); this.fr.position.x = w / 2 + 0.006; }
+  to(w, T = 0.3) { const w0 = this.w; let t = 0; return act((dt) => { t += dt; this.set(w0 + (w - w0) * easeS(Math.min(1, t / T))); return t >= T; }); }
+}
+
+function buildRobotVisuals(robot) {
+  const [L1, L2, L3, L4, L5, L6] = robot.links, R = robot.root;
+  const B = 0.0455, E = 0.04, W = 0.0325;
+  const capRing = (parent, r, x, y, z) => cyl(r + 0.0008, 0.003, M.seam, parent, 'z', x, y, z, 40);
+  rcyl(0.064, 0.014, M.seam, R, 'z', 0, 0, 0.007, 0.003);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3; cyl(0.0038, 0.003, M.steel, R, 'z', Math.cos(a) * 0.055, Math.sin(a) * 0.055, 0.0155, 12); }
+  rcyl(B, 0.1, M.robot, R, 'z', 0, 0, 0.064);
+  capRing(R, B, 0, 0, 0.05);
+  rcyl(B, 0.115, M.robot, L1, 'z', 0, 0, 0.0025);
+  rcyl(B * 0.86, 0.008, M.cap, L1, 'z', 0, 0, -0.0565, 0.003);
+  capRing(L1, B, 0, 0, -0.049);
+  rcyl(B, 0.07, M.robot, L2, 'z', 0.24355, 0, 0.095);
+  capRing(L2, B, 0.24355, 0, 0.062);
+  cyl(0.031, 0.24355, M.robot, L2, 'x', 0.121775, 0, 0.095, 40);
+  rcyl(E, 0.105, M.robot, L2, 'z', 0, 0, 0.0775);
+  rcyl(E * 0.86, 0.008, M.cap, L2, 'z', 0, 0, 0.1315, 0.003);
+  capRing(L2, E, 0, 0, 0.124);
+  rcyl(E * 0.95, 0.06, M.robot, L3, 'z', 0.2132, 0, -0.005);
+  capRing(L3, E * 0.95, 0.2132, 0, 0.022);
+  cyl(0.026, 0.2132, M.robot, L3, 'x', 0.1066, 0, -0.005, 40);
+  rcyl(W, 0.135, M.robot, L3, 'z', 0, 0, 0.0275);
+  rcyl(W * 0.86, 0.008, M.cap, L3, 'z', 0, 0, -0.0415, 0.003);
+  capRing(L3, W, 0, 0, -0.033);
+  rcyl(W, 0.09, M.robot, L4, 'z', 0, 0, 0.005);
+  rcyl(W * 0.86, 0.008, M.cap, L4, 'z', 0, 0, -0.0415, 0.003);
+  capRing(L4, W, 0, 0, -0.034);
+  rcyl(W, 0.114, M.robot, L5, 'z', 0, 0, 0.019);
+  rcyl(W * 0.86, 0.008, M.cap, L5, 'z', 0, 0, -0.0395, 0.003);
+  capRing(L5, W, 0, 0, 0.068);
+  cyl(0.0315, 0.016, M.flange, L6, 'z', 0, 0, -0.008, 40);
+}
+function buildGripper(L6) {
+  const g = new THREE.Group();
+  L6.add(g);
+  rcyl(0.033, 0.012, M.anod, g, 'z', 0, 0, 0.006, 0.003);
+  cyl(0.0335, 0.006, M.led, g, 'z', 0, 0, 0.015, 40);
+  rbox(0.072, 0.056, 0.068, 0.008, M.gripper, g, 0, 0, 0.052);
+  cyl(0.006, 0.014, M.flange, g, 'y', 0, 0.034, 0.04, 16);
+  box(0.092, 0.034, 0.012, M.aluDark, g, 0, 0, 0.092);
+  const fl = box(0.012, 0.022, 0.045, M.finger, g, 0, 0, 0.1205);
+  const fr = box(0.012, 0.022, 0.045, M.finger, g, 0, 0, 0.1205);
+  return new Gripper(fl, fr);
+}
+
+// ---------- tampo da bancada (y = 0 na superfície) ----------
+const top = new THREE.Group();
+top.position.set(0, 0.9, 0);
+rig.add(top);
+
+const NEST = { y: 0.10, z: -0.17, x: [0.12, 0.0, -0.12] };   // inferior (direita), meio, superior (esquerda)
+const NEST_Y = NEST.y + 0.003;
+const MAG = { x: -0.275, z: NEST.z, y: NEST_Y, n: 8 };
+const ABA = { x: -0.325, zs: [-0.04, 0.06, 0.16], tilt: 25 * DEG, footY: 0.028 };
+const CAM = { x: 0.37, y: 0.27, z: -0.10, present: [0.205, 0.27, -0.10] };
+const SH = { x: 0.30, zPick: 0.10, zXfer: 0.30, ext: 0.121 };
+const GRIP_FLOOR = 0.026;
+const Y_SAFE = 0.25;
+const Y_LAM = 0.31; // altura de transporte da lâmina (passa acima do magazine)
+const READY = [0.05, 0.27, -0.07];       // Home_Retirada
+// pontos nomeados do programa Smart40.urp (posições adaptadas a esta bancada 3D)
+const PICK_X = 0.12;                        // Esteira_pega: base parada na esteira
+const HOME_FOTO = [0.12, 0.3, -0.02];       // Home_fotolamina
+const LIMITE = [-0.15, 0.3, 0.0];           // Limite_montagem
+const DESCARTE = [0.0, 0.25, 0.33];         // Descarte: frente da bancada, aguarda o operador
+
+function abaPose(z) {
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, ABA.tilt, 'ZYX'));
+  const up = V(0, 1, 0).applyQuaternion(q), n = V(0, 0, 1).applyQuaternion(q);
+  const center = V(ABA.x, ABA.footY, z).addScaledVector(up, SB.lh / 2);
+  const grip = center.clone().addScaledVector(up, SB.lh / 2 - 0.012);
+  return { q, up, n, center, grip };
+}
+const abaPoses = ABA.zs.map(abaPose);
+
+let robot, gripper, shuttle, cup, rod, ringMat, flashCone, stopPin, hmi3, pendantScreen, pendantGroup;
+const magLids = [];
+
+function buildMontagem() {
+  // placa de fixação do robô
+  rbox(0.2, 0.017, 0.2, 0.002, M.aluDark, top, 0, 0.0085, RB[2]);
+  for (const sx of [-0.08, 0.08]) for (const sz of [-0.08, 0.08]) cyl(0.0065, 0.004, M.steel, top, 'y', sx, 0.019, RB[2] + sz, 6);
+  const root = new THREE.Group();
+  root.position.set(...RB);
+  root.rotation.x = -Math.PI / 2;
+  top.add(root);
+  robot = new Robot(root);
+  buildRobotVisuals(robot);
+  gripper = buildGripper(robot.links[5]);
+  tube([[-0.05, 0.035, 0.07], [-0.1, 0.008, 0.05], [-0.17, 0.006, -0.06], [-0.2, 0.006, -0.3], [-0.22, 0.03, -0.375]], 0.006, M.rubber, top);
+
+  // base de montagem (ninhos) + magazine de tampa
+  box(0.53, 0.012, 0.15, M.pad, top, -0.075, NEST.y - 0.006, NEST.z);
+  for (const px of [-0.3, 0.16]) prof(0.03, 0.03, NEST.y - 0.012, M.alu, top, 'y', px, (NEST.y - 0.012) / 2, NEST.z);
+  for (const x of NEST.x) box(0.078, 0.003, 0.078, M.alu, top, x, NEST.y + 0.0015, NEST.z);
+  for (const x of NEST.x) for (const s of [-1, 1]) box(0.006, 0.006, 0.02, M.anod, top, x + s * 0.042, NEST.y + 0.003, NEST.z);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(0.0045, 0.12, M.alu, top, 'y', MAG.x + sx * 0.052, MAG.y + 0.06, MAG.z + sz * 0.052, 16);
+  for (const s of [-1, 1]) {
+    mesh(G('magGlassA', () => new THREE.BoxGeometry(0.1, 0.11, 0.002)), M.glass, top, MAG.x, MAG.y + 0.062, MAG.z + s * 0.052, false);
+    mesh(G('magGlassB', () => new THREE.BoxGeometry(0.002, 0.11, 0.1)), M.glass, top, MAG.x + s * 0.052, MAG.y + 0.062, MAG.z, false);
+    box(0.11, 0.008, 0.008, M.alu, top, MAG.x, MAG.y + 0.12, MAG.z + s * 0.052);
+    box(0.008, 0.008, 0.11, M.alu, top, MAG.x + s * 0.052, MAG.y + 0.12, MAG.z);
+  }
+  fillMagazine();
+
+  // abas inclinadas do processo
+  box(0.085, 0.02, 0.31, M.aluDark, top, -0.335, 0.01, 0.06);
+  for (const a of abaPoses) {
+    box(0.024, 0.008, 0.07, M.plasticBlack, top, ABA.x + 0.004, 0.024, a.center.z);
+    const sup = box(0.006, 0.075, 0.07, M.plasticBlack, top, 0, 0, a.center.z);
+    sup.position.copy(a.center).addScaledVector(a.n, -(SB.lt / 2 + 0.0035)).addScaledVector(a.up, 0.008);
+    sup.rotation.z = ABA.tilt;
+    for (const s of [-1, 1]) {
+      const cheek = box(0.05, 0.05, 0.004, M.plasticBlack, top, 0, 0, 0);
+      cheek.position.copy(a.center).addScaledVector(a.n, -0.012).addScaledVector(a.up, -0.004);
+      cheek.position.z = a.center.z + s * 0.037;
+      cheek.rotation.z = ABA.tilt;
+    }
+  }
+  // rampa alimentadora de Smart Block
+  const ramp = new THREE.Group();
+  ramp.position.set(-0.5, 0.13, -0.08);
+  ramp.rotation.x = 0.32;
+  top.add(ramp);
+  box(0.085, 0.006, 0.52, M.alu, ramp);
+  for (const s of [-1, 1]) prof(0.012, 0.03, 0.52, M.alu, ramp, 'z', s * 0.045, 0.015, 0);
+  prof(0.02, 0.02, 0.21, M.alu, top, 'y', -0.5, 0.105, -0.31);
+  prof(0.02, 0.02, 0.05, M.alu, top, 'y', -0.5, 0.025, 0.15);
+
+  // câmera MVISIA
+  rbox(0.08, 0.008, 0.08, 0.002, M.aluDark, top, 0.45, 0.004, CAM.z);
+  prof(0.03, 0.03, CAM.y + 0.07, M.alu, top, 'y', 0.45, (CAM.y + 0.07) / 2 + 0.008, CAM.z);
+  box(0.07, 0.022, 0.03, M.alu, top, 0.425, CAM.y + 0.047, CAM.z);
+  box(0.02, 0.02, 0.02, M.anod, top, CAM.x + 0.02, CAM.y + 0.03, CAM.z);
+  rbox(0.1, 0.058, 0.058, 0.006, M.anod, top, CAM.x, CAM.y, CAM.z);
+  for (let i = 0; i < 5; i++) box(0.006, 0.008, 0.05, M.anod, top, CAM.x - 0.03 + i * 0.015, CAM.y + 0.033, CAM.z);
+  cyl(0.02, 0.028, M.anod, top, 'x', CAM.x - 0.064, CAM.y, CAM.z, 40);
+  cyl(0.0215, 0.01, M.plasticBlack, top, 'x', CAM.x - 0.06, CAM.y, CAM.z, 24);
+  cyl(0.0155, 0.002, M.lens, top, 'x', CAM.x - 0.0785, CAM.y, CAM.z, 32);
+  cyl(0.0065, 0.016, M.steel, top, 'x', CAM.x + 0.058, CAM.y, CAM.z, 16);
+  tube([[CAM.x + 0.066, CAM.y, CAM.z], [CAM.x + 0.09, CAM.y - 0.03, CAM.z], [0.47, 0.15, CAM.z - 0.02], [0.47, 0.05, -0.2], [0.475, 0.045, -0.29]], 0.0035, M.rubber, top);
+  ringMat = M.ring;
+  const ring = mesh(G('camRing', () => new THREE.TorusGeometry(0.0245, 0.003, 10, 40)), ringMat, top, CAM.x - 0.077, CAM.y, CAM.z, false);
+  ring.rotation.y = Math.PI / 2;
+  flashCone = mesh(new THREE.ConeGeometry(0.046, 0.082, 4, 1, true), new THREE.MeshBasicMaterial({ color: 0x5ee38b, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }), top, (CAM.x - 0.079 + CAM.present[0]) / 2 - 0.002, CAM.y, CAM.z, false);
+  flashCone.rotation.z = -Math.PI / 2;
+  flashCone.rotation.x = Math.PI / 4;
+  flashCone.visible = false;
+
+  // base de translado com ventosa ZPT25 e cilindro pneumático
+  for (const s of [-1, 1]) prof(0.015, 0.03, 0.4, M.anod, top, 'z', SH.x + s * 0.075, 0.015, 0.165);
+  box(0.165, 0.03, 0.015, M.anod, top, SH.x, 0.015, -0.035);
+  for (const s of [-1, 1]) box(0.012, 0.006, 0.36, M.steel, top, SH.x + s * 0.03, 0.003, 0.18);
+  cyl(0.011, 0.33, M.alu, top, 'z', SH.x + 0.053, 0.013, 0.17, 28);
+  for (const ez of [0.0, 0.34]) rbox(0.026, 0.026, 0.02, 0.003, M.anod, top, SH.x + 0.053, 0.013, ez);
+  shuttle = new THREE.Group();
+  shuttle.position.set(SH.x, 0, SH.zPick);
+  top.add(shuttle);
+  box(0.07, 0.004, 0.06, M.aluDark, shuttle, 0, 0.002, 0);
+  rbox(0.088, 0.008, 0.088, 0.0015, M.pad, shuttle, 0, 0.008, 0);
+  box(0.028, 0.012, 0.03, M.aluDark, shuttle, 0.047, 0.012, 0);
+  prof(0.018, 0.018, 0.045, M.alu, shuttle, 'y', 0, 0.0345, -0.07);
+  cyl(0.009, 0.026, M.steel, shuttle, 'z', 0, 0.035, -0.052, 20);
+  rod = cyl(0.0035, 1, M.chrome, shuttle, 'z', 0, 0.035, 0, 12);
+  cup = new THREE.Group();
+  shuttle.add(cup);
+  const lip = mesh(G('cup', () => new THREE.CylinderGeometry(0.0125, 0.006, 0.01, 24)), M.rubber, cup);
+  lip.rotation.x = Math.PI / 2;
+  lip.position.z = -0.005;
+  setExt(0);
+
+  // trava (stopper) da esteira na posição de translado
+  rbox(0.03, 0.03, 0.03, 0.003, M.aluDark, rig, PICK_X + 0.055, 0.917, (CONV.zb + CONV.zf) / 2);
+  stopPin = cyl(0.005, 0.03, M.chrome, rig, 'y', PICK_X + 0.045, 0.9, CONV.zb, 12);
+  // cabeça RFID na posição de translado
+  rbox(0.04, 0.016, 0.03, 0.003, M.plasticBlack, rig, SH.x - 0.05, 0.913, CONV.zb + 0.058);
+  box(0.006, 0.003, 0.006, M.lampG, rig, SH.x - 0.035, 0.9215, CONV.zb + 0.058);
+  cyl(0.0055, 0.014, M.steel, rig, 'x', SH.x - 0.075, 0.913, CONV.zb + 0.058, 14);
+
+  // terminal de válvulas, mestre IO-Link e tubos pneumáticos
+  rbox(0.11, 0.022, 0.07, 0.002, M.alu, top, 0.48, 0.011, -0.2);
+  for (let i = 0; i < 3; i++) {
+    const vx = 0.45 + i * 0.03;
+    rbox(0.022, 0.05, 0.05, 0.002, M.plasticBlack, top, vx, 0.047, -0.205);
+    box(0.02, 0.018, 0.012, M.plasticBlack, top, vx, 0.062, -0.176);
+    box(0.006, 0.004, 0.003, M.lampG, top, vx, 0.068, -0.169);
+    cyl(0.004, 0.004, M.yellow, top, 'y', vx, 0.074, -0.218, 12);
+    cyl(0.0045, 0.012, M.blueRing, top, 'y', vx, 0.078, -0.198, 12);
+  }
+  tube([[0.45, 0.084, -0.198], [0.44, 0.13, -0.15], [0.4, 0.03, -0.04], [SH.x + 0.053, 0.026, 0.0]], 0.0028, M.tubeBlue, top);
+  tube([[0.48, 0.084, -0.198], [0.47, 0.12, -0.1], [0.43, 0.03, 0.2], [SH.x + 0.053, 0.026, 0.34]], 0.0028, M.tubeBlue, top);
+  tube([[0.51, 0.084, -0.198], [0.52, 0.14, -0.1], [0.42, 0.06, 0.05], [SH.x + 0.03, 0.05, 0.02]], 0.0028, M.tubeBlue, top);
+  rbox(0.13, 0.034, 0.05, 0.003, M.plasticBlack, top, 0.48, 0.017, -0.3);
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) {
+    cyl(0.0055, 0.01, M.steel, top, 'y', 0.432 + i * 0.032, 0.039, -0.312 + r * 0.024, 16);
+    box(0.004, 0.002, 0.004, M.lampG, top, 0.444 + i * 0.032, 0.0345, -0.312 + r * 0.024);
+  }
+  // canaleta de cabos no fundo da bancada
+  box(1.1, 0.036, 0.036, M.duct, top, 0, 0.018, -0.378);
+  box(1.12, 0.006, 0.044, M.duct, top, 0, 0.039, -0.378);
+  for (let i = 0; i < 44; i++) for (const s of [-1, 1]) box(0.008, 0.024, 0.002, M.plasticGray, top, -0.54 + i * 0.025, 0.02, -0.378 + s * 0.0185);
+}
+function setExt(e) {
+  shuttle.userData.ext = e;
+  const tip = -0.036 + e;
+  cup.position.set(0, 0.035, tip);
+  const r0 = -0.039, r1 = tip - 0.01;
+  rod.scale.y = Math.max(0.001, r1 - r0);
+  rod.position.z = (r0 + r1) / 2;
+}
+function fillMagazine() {
+  for (let i = magLids.length; i < MAG.n; i++) {
+    const lid = makeLid();
+    lid.position.set(MAG.x, MAG.y + i * SB.lid, MAG.z);
+    top.add(lid);
+    magLids.push(lid);
+  }
+}
+function buildPendant(parent, tex) {
+  const tp = new THREE.Group();
+  tp.position.set(0.39, 0.70, 0.84);
+  tp.rotation.x = -0.2;
+  parent.add(tp);
+  rbox(0.336, 0.262, 0.03, 0.017, M.tpBumper, tp, 0, 0, -0.004);
+  rbox(0.33, 0.255, 0.035, 0.016, M.tpFrame, tp);
+  box(0.292, 0.196, 0.004, M.plasticBlack, tp, 0, -0.012, 0.0175);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.184), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  scr.position.set(0, -0.012, 0.0197);
+  tp.add(scr);
+  const glass = mesh(new THREE.PlaneGeometry(0.29, 0.194), M.screenGlass, tp, 0, -0.012, 0.0203, false);
+  glass.renderOrder = 2;
+  cyl(0.02, 0.004, M.yellow, tp, 'z', 0.125, 0.104, 0.019, 32);
+  rcyl(0.014, 0.016, M.red, tp, 'z', 0.125, 0.104, 0.026, 0.006);
+  cyl(0.008, 0.006, M.plasticBlack, tp, 'z', 0.065, 0.106, 0.019, 16);
+  box(0.06, 0.012, 0.03, M.anod, parent, 0.39, 0.836, 0.79);
+  tube([[0.33, 0.58, 0.81], [0.3, 0.5, 0.79], [0.25, 0.42, 0.775], [0.23, 0.3, 0.775]], 0.005, M.rubber, parent);
+  return tp;
+}
+
+/* =====================================================================
+   7. Monta a cena
+   ===================================================================== */
+const hmiData = { title: '3 · MONTAGEM', status: 'AGUARDANDO', color: '#f2b23b', msg: 'Iniciando o ciclo de montagem', sub: 'OP251 · 0/3 andar(es) na base', progress: 0 };
+hmi3 = canvasTex(512, 320, hmiDraw(() => hmiData));
+const bench = buildBench(hmi3.tex);
+buildConveyor();
+buildMontagem();
+// Smart40.urp: o CLP escreve a função no registrador inteiro 1 e o robô a executa
+const FN = {
+  1: 'Esteira para posição 1 [B1]', 2: 'Esteira para posição 2 [B2]', 3: 'Esteira para posição 3 [B3]',
+  4: 'Lâmina processo 1', 5: 'Lâmina processo 2', 6: 'Lâmina processo 3', 7: 'Foto lâmina', 8: 'Descarte lâmina',
+  9: 'Bloco 1 lâmina 1', 10: 'Bloco 1 lâmina 3', 11: 'Bloco 1 lâmina 2',
+  12: 'Bloco 2 lâmina 1', 13: 'Bloco 2 lâmina 3', 14: 'Bloco 2 lâmina 2',
+  15: 'Bloco 3 lâmina 1', 16: 'Bloco 3 lâmina 3', 17: 'Bloco 3 lâmina 2',
+  18: 'Posição 3 + tampa', 19: 'Empilhando 2 andares', 20: 'Empilhando 3 andares',
+  21: 'Retirada posição 3', 22: 'Retirada posição 1', 23: 'Rampa para esteira', 24: 'Home',
+  25: 'Lâmina coleta 1', 26: 'Lâmina coleta 2', 27: 'Lâmina coleta 3',
+};
+const PROGRAM = Object.entries(FN).map(([n, label]) => [n, n.padStart(2, '0'), label]);
+pendantScreen = canvasTex(512, 336, (x, w, h) => {
+  const step = sim.step, st = robotState();
+  x.fillStyle = '#f4f6f8'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#2b3138'; x.fillRect(0, 0, w, 34);
+  x.font = '500 13px "IBM Plex Sans", sans-serif'; x.textAlign = 'left';
+  ['Executar', 'Programa', 'Instalação', 'Mover', 'E/S'].forEach((t, i) => {
+    if (i === 0) { x.fillStyle = '#2f7ed8'; x.fillRect(6, 6, 66, 22); }
+    x.fillStyle = i === 0 ? '#ffffff' : '#c3c7cc'; x.fillText(t, 12 + i * 72, 22);
+  });
+  x.fillStyle = st === 'EMERGENCY_STOP' ? '#e5484d' : st === 'PAUSED' ? '#f2b23b' : '#5ee38b';
+  x.fillRect(w - 118, 7, 110, 20);
+  x.fillStyle = '#0b1a10'; x.font = '600 11px "IBM Plex Mono", monospace'; x.fillText(st, w - 112, 21);
+  x.fillStyle = '#ffffff'; x.fillRect(8, 42, 286, h - 92);
+  x.font = '500 13px "IBM Plex Sans", sans-serif';
+  const cur = Math.max(0, PROGRAM.findIndex(([k]) => k === step)), first = Math.min(Math.max(0, cur - 3), PROGRAM.length - 10);
+  PROGRAM.slice(first, first + 10).forEach(([k, kind, label], i) => {
+    const y = 48 + i * 21;
+    if (k === step) { x.fillStyle = '#2f7ed8'; x.fillRect(12, y, 278, 19); }
+    x.fillStyle = k === step ? '#ffffff' : '#1d2733';
+    x.fillText(`${kind} · ${label}`, 18, y + 14);
+  });
+  x.fillStyle = '#ffffff'; x.fillRect(302, 42, w - 310, h - 92);
+  x.fillStyle = '#6b7783'; x.font = '600 11px "IBM Plex Mono", monospace'; x.fillText('JUNTAS (°)', 310, 60);
+  const names = ['Base', 'Ombro', 'Cotovelo', 'Punho 1', 'Punho 2', 'Punho 3'];
+  (robot?.q ?? [0, 0, 0, 0, 0, 0]).forEach((v, i) => {
+    const y = 80 + i * 26;
+    x.fillStyle = '#6b7783'; x.font = '500 12px "IBM Plex Sans", sans-serif'; x.fillText(names[i], 310, y);
+    x.fillStyle = '#d9e0e6'; x.fillRect(376, y - 9, 70, 8);
+    x.fillStyle = '#2f7ed8'; x.fillRect(376 + 35, y - 9, Math.max(-35, Math.min(35, (v / (2 * Math.PI)) * 35)), 8);
+    x.fillStyle = '#1d2733'; x.font = '600 12px "IBM Plex Mono", monospace'; x.textAlign = 'right';
+    x.fillText((v / DEG).toFixed(1), w - 14, y); x.textAlign = 'left';
+  });
+  x.fillStyle = '#e3e8ec'; x.fillRect(0, h - 42, w, 42);
+  x.fillStyle = st === 'EMERGENCY_STOP' ? '#e5484d' : '#5ee38b'; x.beginPath(); x.arc(20, h - 21, 7, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#1d2733'; x.font = '600 13px "IBM Plex Sans", sans-serif'; x.fillText(st === 'EMERGENCY_STOP' ? 'Parada' : 'Normal', 34, h - 16);
+  x.fillStyle = '#c3cbd2'; x.fillRect(150, h - 24, 150, 6); x.fillStyle = '#2f7ed8'; x.fillRect(150, h - 24, 150 * (robot?.speed ?? 1), 6);
+  for (let i = 0; i < 3; i++) { x.strokeStyle = '#6b7783'; x.lineWidth = 2; x.beginPath(); x.arc(360 + i * 34, h - 21, 12, 0, Math.PI * 2); x.stroke(); }
+});
+pendantGroup = buildPendant(bench.g, pendantScreen.tex);
+bakeStatic(rig, new Set([robot.root, shuttle, stopPin, flashCone, bench.cb, pendantGroup]));
+
+/* =====================================================================
+   8. Rótulos 3D (Rótulos e Portas)
+   ===================================================================== */
+// facing: normal da face onde o rótulo está; some quando a câmera olha por trás
+function addTag(html, pos, parent, cls = '', facing = null) {
+  const el = document.createElement('div');
+  el.className = 'tag ' + cls;
+  el.innerHTML = html;
+  const o = new CSS2DObject(el);
+  o.position.copy(pos);
+  o.userData.facing = facing;
+  parent.add(o);
+  return o;
+}
+const stationTags = [
+  addTag('<b>3</b>Montagem', V(0, 1.62, -0.42), rig),
+  addTag('<b>UR</b>Teach pendant', V(0.39, 0.875, 0.87), bench.g, '', V(0, 0, 1)),
+];
+const portTags = [
+  addTag('<b>UR3e</b>192.168.0.20 · RTDE 30003 · WSS 8082', V(-0.02, 0.2, 0.2), top, 'port'),
+  addTag('<b>EGH</b>IO-Link · anel de LED', V(0, 0.06, 0.02), robot.links[5], 'port'),
+  addTag('<b>MVISIA</b>inspeção de lâminas', V(CAM.x, CAM.y + 0.09, CAM.z), top, 'port'),
+  addTag('<b>ZPT25</b>%Q0.1 vácuo · %Q0.2 avanço', V(0, 0.09, 0), shuttle, 'port'),
+  addTag('<b>S7-1500</b>%I0.1 · %Q0.0 · IHM KTP700', V(-0.36, 0.88, 0.9), bench.g, 'port', V(0, 0, 1)),
+  addTag('<b>Magazine</b>tampas', V(MAG.x, 0.25, MAG.z), top, 'port'),
+  addTag('<b>Abas</b>1 · 2 · 3', V(ABA.x, 0.14, 0.06), top, 'port'),
+  addTag('<b>Válvulas</b>terminal + IO-Link', V(0.48, 0.13, -0.25), top, 'port'),
+];
+const _tp = new THREE.Vector3();
+function syncTags() {
+  const show = (t, on) => {
+    let v = on;
+    if (v && t.userData.facing) { t.getWorldPosition(_tp); v = _tp.sub(camera.position).dot(t.userData.facing) < 0; }
+    t.visible = v;
+  };
+  stationTags.forEach((t) => show(t, ui.labels));
+  portTags.forEach((t) => show(t, ui.ports));
+}
+
+/* =====================================================================
+   9. Motor de animação (tempo de simulação)
+   ===================================================================== */
+const actions = new Set();
+function act(update) { return new Promise((resolve) => actions.add({ update, resolve })); }
+function tickActions(dt) {
+  if (dt <= 0) return;
+  for (const a of Array.from(actions)) {
+    let done;
+    try { done = a.update(dt); } catch (err) { console.error(err); done = true; }
+    if (done) { actions.delete(a); a.resolve(); }
+  }
+}
+const easeS = (t) => t * t * (3 - 2 * t);
+const easeIn = (t) => t * t;
+const wait = (s) => act((dt) => (s -= dt) <= 0);
+function reparent(obj, parent) { scene.updateMatrixWorld(true); parent.attach(obj); }
+function tweenObj(obj, { pos, quat, T = 0.3, ease = easeS }) {
+  const p0 = obj.position.clone(), q0 = obj.quaternion.clone();
+  let t = 0;
+  return act((dt) => {
+    t += dt;
+    const k = ease(Math.min(1, t / T));
+    if (pos) obj.position.lerpVectors(p0, pos, k);
+    if (quat) obj.quaternion.slerpQuaternions(q0, quat, k);
+    return t >= T;
+  });
+}
+function scaleTo(obj, s1, T = 0.3) {
+  const s0 = obj.scale.x;
+  let t = 0;
+  return act((dt) => { t += dt; obj.scale.setScalar(Math.max(0.001, s0 + (s1 - s0) * easeS(Math.min(1, t / T)))); return t >= T; });
+}
+const qe = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+const SYM_BOX = [qe(0, 0, 0), qe(Math.PI, 0, 0), qe(0, Math.PI, 0), qe(0, 0, Math.PI)];
+const SYM_YAW = [0, 1, 2, 3].map((k) => qe(0, (k * Math.PI) / 2, 0));
+const Q_HANG = qe(Math.PI / 2, 0, 0);
+function nearestSym(cur, target, syms) {
+  let best = target, bestA = Infinity;
+  for (const s of syms) { const c = target.clone().multiply(s); const a = cur.angleTo(c); if (a < bestA) { bestA = a; best = c; } }
+  return best;
+}
+const up = (p, y) => [p[0], Math.max(y, p[1] + 0.06), p[2]];
+const tl = (v) => [v.x, v.y, v.z];
+const worldToTop = (obj) => top.worldToLocal(obj.getWorldPosition(new THREE.Vector3()));
+const conveyorRun = { v: 0.34 };
+function conveyorTo(obj, xTarget, v = conveyorRun.v) {
+  return act((dt) => {
+    const dx = xTarget - obj.position.x, step = v * dt;
+    if (Math.abs(dx) <= step) { obj.position.x = xTarget; return true; }
+    obj.position.x += Math.sign(dx) * step;
+    return false;
+  });
+}
+function shuttleTo(z, T = 0.9) {
+  const z0 = shuttle.position.z;
+  let t = 0;
+  io.shuttle = true;
+  return act((dt) => {
+    t += dt;
+    shuttle.position.z = z0 + (z - z0) * easeS(Math.min(1, t / T));
+    if (t >= T) { io.shuttle = false; return true; }
+    return false;
+  });
+}
+function extendTo(e, T = 0.5) {
+  const e0 = shuttle.userData.ext;
+  let t = 0;
+  return act((dt) => { t += dt; setExt(e0 + (e - e0) * easeS(Math.min(1, t / T))); return t >= T; });
+}
+function setStopPin(on) { stopPin.position.y = on ? 0.922 : 0.9; }
+function arcTo(obj, target, T) {
+  const p0 = obj.position.clone();
+  let t = 0;
+  return act((dt) => {
+    t += dt;
+    const e = easeS(Math.min(1, t / T));
+    obj.position.lerpVectors(p0, target, e);
+    obj.position.y += Math.sin(Math.PI * e) * 0.08;
+    return t >= T;
+  });
+}
+
+/* =====================================================================
+   10. Ciclo de montagem (MES → esteira → translado → UR3e → esteira)
+   ===================================================================== */
+const STATUS_LABEL = { planejada: 'Planejada', esteira: 'Esteira', montagem: 'Montagem', concluida: 'Concluída' };
+const spec = (base, e, f, d) => ({ base, lams: { esquerda: e, frontal: f, direita: d } });
+const ops = [
+  { id: 'OP249', floors: [spec('preto', 'azul', 'verde', 'branco'), spec('vermelho', 'amarelo', 'preto', 'vermelho')], status: 'concluida' },
+  { id: 'OP250', floors: [spec('azul', 'vermelho', 'vermelho', 'amarelo')], status: 'concluida' },
+  { id: 'OP251', floors: [spec('preto', 'azul', 'azul', 'preto'), spec('azul', 'verde', 'branco', 'amarelo'), spec('preto', 'amarelo', 'amarelo', 'verde')], status: 'esteira' },
+  { id: 'OP252', floors: [spec('azul', 'azul', 'branco', 'azul')], status: 'planejada' },
+  { id: 'OP253', floors: [spec('vermelho', 'branco', 'branco', 'branco')], status: 'planejada' },
+];
+let lastOp = 253, stored = 6;
+const leadTimes = [151, 145];
+const events = [
+  { t: 184, text: 'Loja virtual: OP253 · 1 andar(es)' },
+  { t: 181, text: 'MES: OP251 liberada para a montagem' },
+  { t: 173, text: 'Expedição: OP250 armazenada na posição 6 (145 s)' },
+  { t: 166, text: 'Montagem: OP250 montada e devolvida à esteira' },
+  { t: 160, text: 'Visão: OP250 andar 1 · direita amarelo OK' },
+];
+const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let hmiDirty = true;
+
+function setNow(text, progress, { waiting = false, step } = {}) {
+  sim.waiting = waiting;
+  sim.progress = progress;
+  if (step) sim.step = step;
+  const pct = String(Math.round(progress * 100));
+  $('now-text').textContent = text;
+  $('tp-agora').textContent = text;
+  for (const id of ['now-bar', 'tp-bar']) { $(id).firstElementChild.style.width = `${pct}%`; $(id).setAttribute('aria-valuenow', pct); }
+  const parts = text.split(' · ');
+  hmiData.msg = parts[0] + (parts.length > 2 ? ' · ' + parts[1] : '');
+  hmiData.progress = progress;
+  hmiDirty = true;
+}
+function setHmiSub(sub) { hmiData.sub = sub; hmiDirty = true; }
+function renderEvents() { $('events').innerHTML = events.map((e) => `<li><time>${fmt(e.t)}</time><span>${esc(e.text)}</span></li>`).join(''); }
+function log(text) {
+  events.unshift({ t: sim.clock, text });
+  if (events.length > 40) events.pop();
+  renderEvents();
+}
+function renderOrders() {
+  $('orders').innerHTML = ops.slice(-5).reverse().map((o) => `<li><span class="op-id">${o.id}</span><span class="chips">${o.floors.map((f) => `<span class="floor">${[f.base, f.lams.esquerda, f.lams.frontal, f.lams.direita].map((c) => `<i style="background:${CSS_COLORS[c]}" title="${c}"></i>`).join('')}</span>`).join('')}</span><span class="badge ${o.status}">${STATUS_LABEL[o.status]}</span></li>`).join('');
+  $('k-done').textContent = ops.filter((o) => o.status === 'concluida').length;
+  $('k-wip').textContent = ops.filter((o) => o.status !== 'concluida').length;
+  $('k-lead').textContent = `${Math.round(leadTimes.reduce((a, b) => a + b, 0) / leadTimes.length)} s`;
+}
+function newOrder(floors, custom = false) {
+  lastOp += 1;
+  const op = { id: `OP${lastOp}`, floors, status: 'planejada' };
+  ops.push(op);
+  log(`Loja virtual: ${op.id} · ${floors.length} andar(es)${custom ? ' (personalizado)' : ''}`);
+  renderOrders();
+  return op;
+}
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const LAM_COLORS = ['azul', 'vermelho', 'amarelo', 'verde', 'branco', 'preto'];
+const BASE_COLORS = ['azul', 'vermelho', 'preto'];
+function randomOrder() {
+  const n = 1 + Math.floor(Math.random() * 3);
+  newOrder(Array.from({ length: n }, () => spec(pick(BASE_COLORS), pick(LAM_COLORS), pick(LAM_COLORS), pick(LAM_COLORS))));
+}
+
+async function deliverLaminas(op, fl, lamSpec) {
+  const out = {};
+  const runs = ['esquerda', 'frontal', 'direita'].map((slot, k) => {
+    const lam = makeLamina(lamSpec[slot]), pose = abaPoses[k];
+    lam.position.set(-0.74, 0.26, pose.center.z);
+    lam.quaternion.copy(pose.q);
+    lam.scale.setScalar(0.001);
+    top.add(lam);
+    out[slot] = lam;
+    return (async () => { await wait(0.3 * k); await Promise.all([scaleTo(lam, 1, 0.3), arcTo(lam, pose.center, 0.9)]); })();
+  });
+  await wait(0.5);
+  await Promise.all(runs);
+  log(`Processo: lâminas do andar ${fl} da ${op.id} nas abas de retirada`);
+  return out;
+}
+async function flashCamera() {
+  await wait(0.2);
+  ringMat.emissiveIntensity = 3.2;
+  flashCone.visible = true;
+  await wait(0.55);
+  ringMat.emissiveIntensity = 0.25;
+  flashCone.visible = false;
+  await wait(0.1);
+}
+async function pickObj(obj, tcp, w, o = {}) {
+  await robot.moveJ(up(tcp, o.safe ?? Y_SAFE), 'x', { psi: o.psi });
+  await gripper.to(Math.min(0.09, w + 0.016));
+  await robot.moveL(tcp);
+  await gripper.to(w);
+  reparent(obj, robot.anchor);
+  await robot.moveL(up(tcp, o.safe ?? Y_SAFE));
+  return robot.psi;
+}
+async function placeObj(obj, tcp, parent, localPos, o = {}) {
+  await robot.moveJ(up(tcp, o.safe ?? Y_SAFE), 'x', { psi: o.psi });
+  await robot.moveL(tcp);
+  await gripper.to(Math.min(0.09, SB.w + 0.016));
+  reparent(obj, parent);
+  await tweenObj(obj, { pos: localPos, quat: nearestSym(obj.quaternion, new THREE.Quaternion(), SYM_YAW), T: 0.12, ease: easeIn });
+  await robot.moveL(up(tcp, o.safe ?? Y_SAFE));
+}
+const plc = { outBool: true, inBool: false, inInt: 24 };
+const led = { blink: false };
+const fnTag = (n) => `${String(n).padStart(2, '0')} ${FN[n]}`;
+// handshake do Smart40.urp: robô pronto (bool out 1) → CLP envia a função (int in 1 + bool in 1)
+async function call(n, text, info, prog, waiting = false) {
+  plc.outBool = true;
+  await wait(0.15);
+  plc.inInt = n;
+  plc.inBool = true;
+  setNow(`${fnTag(n)} · ${text} · ${info()}`, prog(), { step: String(n), waiting });
+  await wait(0.25);
+  plc.outBool = false;
+  plc.inBool = false;
+}
+// 04/05/06: pega a lâmina no processo (aba inclinada k)
+async function pickLamina(k, lam) {
+  const pose = abaPoses[k];
+  await robot.moveJ(HOME_FOTO, 'z');
+  await gripper.to(0.075);
+  await robot.moveJ(LIMITE, 'z');
+  await robot.moveJ(up(tl(pose.grip), Y_LAM), 'z');
+  await robot.moveL(tl(pose.grip));
+  await gripper.to(SB.lw);
+  reparent(lam, robot.anchor);
+  await Promise.all([
+    robot.moveL(up(tl(pose.grip), Y_LAM)),
+    tweenObj(lam, { pos: V(0, 0, 0.009), quat: nearestSym(lam.quaternion, Q_HANG, SYM_BOX), T: 0.45 }),
+  ]);
+  await robot.moveJ(LIMITE, 'z');
+  await robot.moveJ(HOME_FOTO, 'z');
+}
+// 07: foto da lâmina na frente da câmera; devolve true se aprovada
+async function photo(lam) {
+  await robot.moveJ(CAM.present, 'z', { psi: Math.PI / 2 });
+  await flashCamera();
+  const ok = Math.random() > 0.08;
+  await robot.moveJ(HOME_FOTO, 'z');
+  return ok;
+}
+// 08: reprovada → frente da bancada, anel de LED piscando até o toque do operador
+async function discard(lam) {
+  await robot.moveJ(DESCARTE, 'z');
+  led.blink = true;
+  await wait(2.4);
+  led.blink = false;
+  await gripper.to(0.075, 0.2);
+  reparent(lam, top);
+  await Promise.all([tweenObj(lam, { pos: lam.position.clone().add(V(0, -0.12, 0.05)), T: 0.35, ease: easeIn }), scaleTo(lam, 0.001, 0.35)]);
+  lam.removeFromParent();
+  await robot.moveJ(HOME_FOTO, 'z');
+}
+// 09..17: anexa a lâmina no bloco (L1 esquerda, L3 direita, L2 trás)
+async function insertLamina(slot, lam, floor) {
+  const s = SLOT[slot];
+  if (s.jaw === 'x') await robot.moveJ(HOME_FOTO, 'x');
+  const slotTop = top.worldToLocal(floor.localToWorld(V(...s.p)));
+  const rel = [slotTop.x, slotTop.y + 0.024, slotTop.z];
+  await robot.moveJ(up(rel, Y_LAM), s.jaw);
+  await robot.moveL(rel);
+  await gripper.to(0.075, 0.2);
+  reparent(lam, floor);
+  await tweenObj(lam, { pos: V(...s.p), quat: nearestSym(lam.quaternion, qe(0, s.ry, 0), SYM_BOX), T: 0.16, ease: easeIn });
+  floor.userData.lams[slot] = lam;
+  await robot.moveL(up(rel, Y_LAM));
+  await robot.moveJ(HOME_FOTO, s.jaw);
+}
+function newLaminaAt(k, color) {
+  const lam = makeLamina(color), pose = abaPoses[k];
+  lam.position.set(-0.74, 0.26, pose.center.z);
+  lam.quaternion.copy(pose.q);
+  lam.scale.setScalar(0.001);
+  top.add(lam);
+  return Promise.all([scaleTo(lam, 1, 0.3), arcTo(lam, pose.center, 0.9)]).then(() => lam);
+}
+async function toExpedicao(stack, op) {
+  await conveyorTo(stack, CONV.x1);
+  await scaleTo(stack, 0.001, 0.35);
+  stack.removeFromParent();
+  await wait(0.6);
+  stored = (stored % 9) + 1;
+  log(`Expedição: ${op.id} armazenada na posição ${stored} (${Math.round(op.t1 - op.t0)} s)`);
+}
+
+// ordem das lâminas no Smart40.urp: L1 (esquerda), L3 (direita), L2 (trás)
+const LAM_ORDER = [['esquerda', 'L1', 0], ['direita', 'L3', 1], ['frontal', 'L2', 2]];
+// 1 andar: B3 · 2 andares: B1 e B3 · 3 andares: B1, B2 e B3 (B1 = direita, B3 = esquerda)
+const nestsFor = (n) => (n === 1 ? [2] : n === 2 ? [0, 2] : [0, 1, 2]);
+async function assemble(op) {
+  const n = op.floors.length, placed = [], nests = nestsFor(n);
+  const total = n * 7 + 3 + (n - 1);
+  let done = 0;
+  const prog = () => Math.min(1, done / total);
+  const info = () => `${op.id} · ${placed.length}/${n} andar(es)`;
+  const sub = () => setHmiSub(`${op.id} · ${placed.length}/${n} andar(es) na base`);
+  op.t0 = sim.clock;
+  if (op.status === 'planejada') { op.status = 'esteira'; log(`MES: ${op.id} liberada para a montagem`); }
+  renderOrders();
+  sub();
+  for (let i = 0; i < n; i++) {
+    const fl = i + 1, fs = op.floors[i], b = nests[i], fn = b + 1;
+    // base chega pela esteira e para no ponto de pega (index)
+    setNow(`Andar ${fl} · aguardando a base na esteira · ${info()}`, prog(), { waiting: true, step: '24' });
+    log(`Estoque: base do andar ${fl} da ${op.id} liberada (RFID gravado)`);
+    const fo = makeFloor(fs.base);
+    fo.position.set(CONV.x0, CONV.y, CONV.zb);
+    fo.scale.setScalar(0.001);
+    rig.add(fo);
+    setStopPin(true);
+    await Promise.all([(async () => { await scaleTo(fo, 1, 0.35); await conveyorTo(fo, PICK_X); })(), robot.moveJ(READY, 'z')]);
+    io.base = true;
+    if (i === 0) { op.status = 'montagem'; renderOrders(); }
+    await call(fn, `pegando a base da esteira para [B${b + 1}]`, info, prog);
+    log(`CLP → robô: função ${fnTag(fn)}`);
+    await robot.moveJ(READY, 'x');
+    await gripper.to(0.085);
+    // alto_aprox_indx → index: toca o indexador da esteira
+    await robot.moveJ([PICK_X + 0.045, 0.1, CONV.zb], 'x');
+    await robot.moveL([PICK_X + 0.045, 0.05, CONV.zb]);
+    setStopPin(false);
+    await robot.moveL([PICK_X + 0.045, 0.1, CONV.zb]);
+    const psi = await pickObj(fo, [PICK_X, 0.012 + GRIP_FLOOR, CONV.zb], SB.w);
+    io.base = false;
+    await robot.moveJ(READY, 'x', { psi });  // Rot_Alimentacao
+    await placeObj(fo, [NEST.x[b], NEST_Y + GRIP_FLOOR + 0.003, NEST.z], top, V(NEST.x[b], NEST_Y, NEST.z), { psi });
+    await robot.moveJ(READY, 'z');
+    placed.push(fo);
+    done++;
+    sub();
+    // lâminas: 04..06 pega · 07 foto · (08 descarte) · 09..17 anexa
+    for (const [slot, lname, k] of LAM_ORDER) {
+      let lam = await newLaminaAt(k, fs.lams[slot]);
+      for (;;) {
+        await call(4 + k, `andar ${fl} · ${lname} no processo ${k + 1}`, info, prog);
+        await pickLamina(k, lam);
+        await call(7, `andar ${fl} · ${lname} na câmera MVISIA`, info, prog);
+        const ok = await photo(lam);
+        if (ok) { log(`Visão: ${op.id} andar ${fl} · ${lname} ${lam.userData.color} aprovada`); break; }
+        log(`Visão: ${op.id} andar ${fl} · ${lname} reprovada · aguardando o operador`);
+        notify(`Lâmina ${lname} reprovada na câmera: toque o cobot para liberar`, 'warning');
+        await call(8, `andar ${fl} · ${lname} reprovada, toque o cobot para liberar`, info, prog, true);
+        await discard(lam);
+        lam = await newLaminaAt(k, fs.lams[slot]);
+      }
+      const fnL = 9 + b * 3 + k;
+      await call(fnL, `andar ${fl} · anexando ${lname}`, info, prog);
+      await insertLamina(slot, lam, fo);
+      done += 2;
+    }
+  }
+  // 18: tampa no bloco da posição 3
+  await call(18, 'tampa no bloco [B3]', info, prog);
+  if (!magLids.length) { fillMagazine(); log('Montagem: magazine de tampa reabastecido'); }
+  const top3 = placed[n - 1];
+  const lid = magLids.pop();
+  const psiL = await pickObj(lid, [MAG.x, lid.position.y + 0.014, MAG.z], SB.w);
+  const tf = worldToTop(top3);
+  await placeObj(lid, [tf.x, tf.y + SB.h + 0.017, tf.z], top3, V(0, SB.h, 0), { psi: psiL });
+  done++;
+  // 19: B3 sobre B1 (2 andares) · 20: B2 sobre B1 e B3 sobre B2 (3 andares)
+  if (n > 1) {
+    await call(n === 2 ? 19 : 20, n === 2 ? 'B3 sobre B1' : 'B2 sobre B1 e B3 sobre B2', info, prog);
+    for (let i = 1; i < n; i++) {
+      const fp = worldToTop(placed[i]);
+      const psi = await pickObj(placed[i], [fp.x, fp.y + GRIP_FLOOR, fp.z], SB.w, { safe: Y_SAFE + 0.03 });
+      const bp = worldToTop(placed[i - 1]);
+      await placeObj(placed[i], [bp.x, bp.y + SB.h + GRIP_FLOOR + 0.003, bp.z], placed[i - 1], V(0, SB.h, 0), { psi, safe: Y_SAFE + 0.03 });
+      done++;
+    }
+  }
+  // 21: retirada da posição 3 (1 andar) · 22: retirada da posição 1 (2 ou 3 andares)
+  await call(n === 1 ? 21 : 22, 'pedido montado de volta à esteira', info, prog);
+  const tp = worldToTop(placed[n - 1]);
+  const psiR = await pickObj(placed[0], [tp.x, tp.y + GRIP_FLOOR, tp.z], SB.w, { safe: 0.3 });
+  await placeObj(placed[0], [PICK_X, 0.012 + (n - 1) * SB.h + GRIP_FLOOR + 0.003, CONV.zb], rig, V(PICK_X, CONV.y, CONV.zb), { psi: psiR, safe: 0.3 });
+  done++;
+  await call(24, 'home', info, prog);
+  await robot.moveJ(READY, 'z');
+  op.status = 'concluida';
+  op.t1 = sim.clock;
+  leadTimes.push(op.t1 - op.t0);
+  renderOrders();
+  log(`Montagem: ${op.id} montada e devolvida à esteira`);
+  toExpedicao(placed[0], op);
+}
+async function plant() {
+  await wait(0.4);
+  for (;;) {
+    const op = ops.find((o) => o.status === 'esteira' || o.status === 'montagem') || ops.find((o) => o.status === 'planejada');
+    if (!op) {
+      setNow('Aguardando novo pedido da loja virtual', 0, { waiting: true, step: '24' });
+      setHmiSub('Sem pedidos na fila');
+      await wait(1.5);
+      continue;
+    }
+    try { await assemble(op); } catch (err) { console.error('Falha no ciclo', err); op.status = 'concluida'; renderOrders(); await wait(1); }
+  }
+}
+
+/* =====================================================================
+   11. Estados, comandos, câmera e painéis
+   ===================================================================== */
+function robotState() {
+  if (link.live && liveState) return liveState;
+  if (sim.estop) return 'EMERGENCY_STOP';
+  if (sim.paused) return 'PAUSED';
+  return robot && robot.moving > 0 ? 'MOVING' : 'IDLE';
+}
+function sendCommand(cmd, payload = {}) {
+  const id = `cmd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  if (link.live && link.ws && link.ws.readyState === WebSocket.OPEN) {
+    link.pending.set(id, performance.now());
+    link.ws.send(JSON.stringify({ type: 'command', id, cmd, ...payload }));
+  } else {
+    link.localCmd = { cmd, t0: performance.now() };
+  }
+}
+function emergency(reason) {
+  if (sim.estop) return;
+  sim.estop = true;
+  sendCommand('EMERGENCY_STOP');
+  log(`Emergência: ${reason} · servos travados`);
+  notify(`Parada de emergência: ${reason}`, 'danger');
+  $('btn-estop').textContent = 'Rearmar';
+  $('btn-estop').classList.replace('danger', 'warn');
+  $('ck-stop').className = 'dot on';
+}
+function rearm() {
+  sim.estop = false;
+  sendCommand('RESUME');
+  log('Emergência rearmada · ciclo retomado');
+  notify('Emergência rearmada, ciclo retomado', 'success');
+  $('btn-estop').textContent = 'Emergência';
+  $('btn-estop').classList.replace('warn', 'danger');
+}
+function setPaused(p) {
+  sim.paused = p;
+  sendCommand(p ? 'PAUSE' : 'RESUME');
+  const b = $('btn-pause');
+  b.textContent = p ? 'Retomar' : 'Pausar';
+  b.classList.toggle('on', !p);
+  b.classList.toggle('warn', p);
+  b.setAttribute('aria-pressed', String(p));
+  log(p ? 'Programa do robô pausado' : 'Programa do robô retomado');
+}
+
+// Câmera: a máquina fica à esquerda; o painel clicado abre à direita
+const VIEWS = {
+  geral: { dir: [0.52, 0.42, 0.74], tgt: [0.0, 0.74, 0.12] },
+  montagem: { pos: [-0.52, 1.74, -0.98], tgt: [-0.03, 0.99, -0.1], size: 0.57 },
+  robo: { pos: [1.02, 1.64, 1.22], tgt: [0.02, 1.13, -0.02], size: 0.76 },
+  visao: { pos: [0.7, 1.36, 0.6], tgt: [0.25, 1.15, -0.1], size: 0.39 },
+  translado: { pos: [1.02, 1.62, 1.22], tgt: [0.2, 0.93, 0.26], size: 0.65 },
+};
+const layout = { fx: 0.5, fy: 0.47, tfx: 0.5, tfy: 0.47 };
+// largura do painel lateral: a mesma regra do CSS (--side-w)
+const sideW = () => Math.round(Math.min(600, Math.max(340, innerWidth * 0.4)));
+const sheetMode = () => innerWidth < 600;
+// área livre do palco (px): à esquerda do painel aberto e acima da barra de controle
+function stageArea() {
+  const W = innerWidth, H = innerHeight;
+  const tb = document.querySelector('.toolbar').getBoundingClientRect();
+  const tbTop = tb.height ? tb.top : H - 100;
+  const open = Boolean(ui.open) && !ui.clean;
+  if (sheetMode()) {
+    if (open) return { x: 16, y: 12, w: W - 32, h: Math.max(110, H * 0.34 - 24) };
+    const hintH = ui.clean ? 0 : 58;
+    return { x: 16, y: 12 + hintH, w: W - 32, h: Math.max(160, tbTop - 24 - hintH) };
+  }
+  const side = open ? sideW() + 16 : 0;
+  return { x: 16, y: 14, w: Math.max(220, W - 32 - side), h: Math.max(200, tbTop - 26) };
+}
+function computeTarget() {
+  const a = stageArea();
+  layout.tfx = (a.x + a.w / 2) / innerWidth;
+  layout.tfy = (a.y + a.h / 2) / innerHeight;
+}
+function applyOffset() {
+  const W = innerWidth, H = innerHeight;
+  camera.aspect = W / H;
+  camera.setViewOffset(W, H, (0.5 - layout.fx) * W, (0.5 - layout.fy) * H, W, H);
+  camera.updateProjectionMatrix();
+}
+// enquadramento: projeta a caixa da máquina e acha a distância que cabe na área livre
+const FIT_PTS = [];
+for (const x of [-0.68, 0.66]) for (const y of [0, 0.97]) for (const z of [-0.42, 0.93]) FIT_PTS.push(V(x, y, z));
+for (const x of [-0.56, 0.5]) for (const z of [-0.36, 0.06]) FIT_PTS.push(V(x, 1.26, z));
+FIT_PTS.push(V(-0.2, 1.52, -0.1), V(0.2, 1.52, -0.1), V(0, 1.52, 0.22), V(0, 1.6, -0.42));
+const fitCam = new THREE.PerspectiveCamera();
+const _fv = new THREE.Vector3();
+function measure(pos, tgt) {
+  fitCam.fov = camera.fov;
+  fitCam.aspect = innerWidth / innerHeight;
+  fitCam.updateProjectionMatrix();
+  fitCam.position.copy(pos);
+  fitCam.lookAt(tgt);
+  fitCam.updateMatrixWorld(true);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of FIT_PTS) {
+    _fv.copy(p).project(fitCam);
+    x0 = Math.min(x0, _fv.x); x1 = Math.max(x1, _fv.x); y0 = Math.min(y0, _fv.y); y1 = Math.max(y1, _fv.y);
+  }
+  const hw = innerWidth / 2, hh = innerHeight / 2;
+  return { x0: x0 * hw, x1: x1 * hw, y0: -y1 * hh, y1: -y0 * hh };
+}
+function fitGeral() {
+  const a = stageArea();
+  const aw = a.w * 0.95, ah = a.h * 0.95;
+  const dir = V(...VIEWS.geral.dir).normalize(), tgt = V(...VIEWS.geral.tgt);
+  let d = 4;
+  for (let k = 0; k < 3; k++) {
+    let lo = 0.5, hi = 40;
+    for (let i = 0; i < 26; i++) {
+      const mid = (lo + hi) / 2, m = measure(tgt.clone().addScaledVector(dir, mid), tgt);
+      if (m.x1 - m.x0 <= aw && m.y1 - m.y0 <= ah) hi = mid; else lo = mid;
+    }
+    d = hi;
+    const m = measure(tgt.clone().addScaledVector(dir, d), tgt);
+    const wpp = (2 * d * Math.tan((camera.fov * DEG) / 2)) / innerHeight;
+    const right = new THREE.Vector3().setFromMatrixColumn(fitCam.matrixWorld, 0);
+    const upv = new THREE.Vector3().setFromMatrixColumn(fitCam.matrixWorld, 1);
+    tgt.addScaledVector(right, ((m.x0 + m.x1) / 2) * wpp).addScaledVector(upv, (-(m.y0 + m.y1) / 2) * wpp);
+  }
+  return { pos: tgt.clone().addScaledVector(dir, d), tgt };
+}
+let camTween = null;
+function viewPose(name) {
+  if (name === 'geral') return fitGeral();
+  // vistas de detalhe: o assunto (size, em metros) cabe na menor dimensão da área livre
+  const v = VIEWS[name], tgt = V(...v.tgt), dir = V(...v.pos).sub(tgt).normalize();
+  const a = stageArea(), t = Math.tan((camera.fov * DEG) / 2);
+  const d = v.size / (2 * t * (Math.min(a.w, a.h) / innerHeight));
+  return { pos: tgt.clone().addScaledVector(dir, d), tgt };
+}
+function setView(name, instant = false) {
+  ui.view = name;
+  ui.userMoved = false;
+  document.querySelectorAll('.tb.view').forEach((b) => { const on = b.dataset.view === name; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  const { pos, tgt } = viewPose(name);
+  if (instant || reduceMotion) { camera.position.copy(pos); controls.target.copy(tgt); controls.update(); camTween = null; return; }
+  camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: tgt, t: 0, T: 1.0 };
+}
+let movedBeforeDrag = false;
+controls.addEventListener('start', () => { camTween = null; movedBeforeDrag = ui.userMoved; ui.userMoved = true; });
+function updateCamTween(dt) {
+  if (!camTween) return;
+  camTween.t += dt;
+  const u = Math.min(1, camTween.t / camTween.T), k = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  camera.position.lerpVectors(camTween.p0, camTween.p1, k);
+  controls.target.lerpVectors(camTween.t0, camTween.t1, k);
+  if (u >= 1) camTween = null;
+}
+
+// Painel lateral no design da máquina: teach pendant (robô) e painel de comando (CLP + IHM)
+const hud = $('hud');
+const press = (btn, on) => { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); };
+let lastTrigger = null;
+function layoutChanged() {
+  computeTarget();
+  if (!ui.userMoved) setView(ui.view);
+}
+function syncToolbar() {
+  press($('btn-painel'), ui.open === 'painel');
+  press($('btn-pendant'), ui.open === 'robo' && ui.tab.robo !== 'instalacao');
+  press($('btn-rede'), ui.open === 'robo' && ui.tab.robo === 'instalacao');
+}
+// abas do teach pendant e do painel: componente Tab do Bootstrap (nav-pills + tab-pane)
+const BS = window.bootstrap;
+function tabShown(dev, tab) {
+  ui.tab[dev] = tab;
+  if (dev === 'robo') updatePendantDom();
+  syncToolbar();
+}
+function setTab(dev, tab) {
+  const btn = $(`dev-${dev}`).querySelector(`.tp-tabs [data-tab="${tab}"]`);
+  if (BS) BS.Tab.getOrCreateInstance(btn).show();
+  else {
+    $(`dev-${dev}`).querySelectorAll('.tp-tabs .nav-link').forEach((b) => { const on = b === btn; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+    $(`dev-${dev}`).querySelectorAll('.tp-page').forEach((p) => p.classList.toggle('show', p.dataset.page === tab) || p.classList.toggle('active', p.dataset.page === tab));
+  }
+  tabShown(dev, tab);
+}
+function openDevice(dev, tab) {
+  if (ui.clean) toggleClean(false);
+  const was = ui.open;
+  if (!was) lastTrigger = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+  ui.open = dev;
+  hud.classList.add('open');
+  $('side').hidden = false;
+  for (const d of ['robo', 'painel']) $(`dev-${d}`).hidden = d !== dev;
+  setTab(dev, tab || ui.tab[dev]);
+  if (was !== dev) layoutChanged();
+  $(`${dev}-title`).focus({ preventScroll: true });
+}
+function closeDevice() {
+  if (!ui.open) return;
+  ui.open = null;
+  hud.classList.remove('open');
+  $('side').hidden = true;
+  syncToolbar();
+  layoutChanged();
+  if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus({ preventScroll: true });
+  lastTrigger = null;
+}
+function toggleClean(force) {
+  ui.clean = force ?? !ui.clean;
+  hud.classList.toggle('clean', ui.clean);
+  const b = $('btn-clear');
+  press(b, ui.clean);
+  b.textContent = ui.clean ? 'Mostrar painéis' : 'Limpar tela';
+  layoutChanged();
+}
+document.querySelectorAll('.device').forEach((dev) => {
+  const name = dev.dataset.dev, tl = dev.querySelector('.tp-tabs');
+  // o Bootstrap troca a aba (clique e setas do teclado); aqui só acompanhamos qual está aberta
+  tl.addEventListener('show.bs.tab', (e) => tabShown(name, e.target.dataset.tab));
+});
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeDevice));
+document.querySelectorAll('[data-estop]').forEach((b) => b.addEventListener('click', () => (sim.estop ? rearm() : emergency(b.dataset.estop))));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.open) closeDevice(); });
+
+// Clique na máquina: robô ou teach pendant abrem o teach pendant; o painel de comando abre o painel
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downAt = null;
+function pickPart(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects([bench.cb, pendantGroup, robot.root], true);
+  if (!hits.length) return null;
+  for (let o = hits[0].object; o; o = o.parent) {
+    if (o === bench.cb) return 'painel';
+    if (o === pendantGroup || o === robot.root) return 'robo';
+  }
+  return null;
+}
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!downAt) return;
+  const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
+  downAt = null;
+  if (moved > 6) return;
+  ui.userMoved = movedBeforeDrag; // um clique não conta como mover a câmera
+  const hit = pickPart(e);
+  if (hit === 'robo') openDevice('robo', ui.open === 'robo' ? ui.tab.robo : 'executar');
+  if (hit === 'painel') openDevice('painel', ui.open === 'painel' ? ui.tab.painel : 'status');
+});
+let hoverT = 0;
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || downAt) return;
+  const now = performance.now();
+  if (now - hoverT < 60) return;
+  hoverT = now;
+  renderer.domElement.style.cursor = pickPart(e) ? 'pointer' : '';
+});
+
+// Bootstrap: tooltips na barra de controle e toasts para avisos importantes
+document.documentElement.setAttribute('data-bs-theme', 'dark');
+if (BS) document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => new BS.Tooltip(el, { trigger: 'hover', placement: 'top', container: 'body' }));
+function notify(text, kind = 'danger') {
+  if (!BS) return;
+  const el = document.createElement('div');
+  el.className = `toast align-items-center text-bg-${kind} border-0`;
+  el.setAttribute('role', 'alert');
+  el.innerHTML = `<div class="d-flex"><div class="toast-body"></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Fechar"></button></div>`;
+  el.querySelector('.toast-body').textContent = text;
+  $('toasts').appendChild(el);
+  el.addEventListener('hidden.bs.toast', () => el.remove());
+  BS.Toast.getOrCreateInstance(el, { delay: 4000 }).show();
+}
+
+// Barra de controle
+function setSimSpeed(v) {
+  sim.speed = v;
+  $('sel-speed').value = String(v);
+  document.querySelectorAll('#pn-speed [data-speed]').forEach((b) => {
+    const on = Number(b.dataset.speed) === v;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+$('btn-clear').addEventListener('click', () => toggleClean());
+$('btn-pause').addEventListener('click', () => setPaused(!sim.paused));
+$('sel-speed').addEventListener('change', (e) => setSimSpeed(Number(e.target.value)));
+$('btn-estop').addEventListener('click', () => (sim.estop ? rearm() : emergency('botão da interface')));
+document.querySelectorAll('.tb.view').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.view === 'robo') { ui.view = 'robo'; openDevice('robo', 'executar'); }
+  setView(b.dataset.view);
+}));
+$('btn-painel').addEventListener('click', () => (ui.open === 'painel' ? closeDevice() : openDevice('painel', 'status')));
+$('btn-pendant').addEventListener('click', () => (ui.open === 'robo' && ui.tab.robo !== 'instalacao' ? closeDevice() : openDevice('robo', 'executar')));
+$('btn-rede').addEventListener('click', () => (ui.open === 'robo' && ui.tab.robo === 'instalacao' ? closeDevice() : openDevice('robo', 'instalacao')));
+$('btn-portas').addEventListener('click', (e) => { ui.ports = !ui.ports; press(e.currentTarget, ui.ports); });
+$('btn-rotulos').addEventListener('click', (e) => { ui.labels = !ui.labels; press(e.currentTarget, ui.labels); });
+$('btn-hd').addEventListener('click', (e) => { ui.hd = !ui.hd; applyQuality(); press(e.currentTarget, ui.hd); });
+function applyQuality() {
+  renderer.setPixelRatio(pixelRatio());
+  const s = ui.hd ? 2048 : 1024;
+  key.shadow.mapSize.set(s, s);
+  if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+  if (ui.hd && !composer) buildComposer();
+  if (composer) { composer.setPixelRatio(pixelRatio()); composer.setSize(innerWidth, innerHeight); }
+}
+
+// Painel de comando: comandos do rodapé
+$('pn-play').addEventListener('click', () => { if (sim.estop) rearm(); if (sim.paused) setPaused(false); });
+$('pn-pause').addEventListener('click', () => { if (!sim.paused) setPaused(true); });
+$('pn-stop').addEventListener('click', () => { if (!sim.paused) setPaused(true); log('Ciclo parado pelo painel de comando'); });
+document.querySelectorAll('#pn-speed [data-speed]').forEach((b) => b.addEventListener('click', () => setSimSpeed(Number(b.dataset.speed))));
+
+// Teach pendant
+$('tp-play').addEventListener('click', () => { if (sim.estop) rearm(); if (sim.paused) setPaused(false); });
+$('tp-pause').addEventListener('click', () => { if (!sim.paused) setPaused(true); });
+$('tp-stop').addEventListener('click', () => { if (!sim.paused) setPaused(true); log('Programa parado pelo teach pendant'); });
+$('tp-speed').addEventListener('input', (e) => { robot.speed = Number(e.target.value) / 100; $('tp-speed-out').textContent = `${e.target.value}%`; });
+$('tp-tree').innerHTML = PROGRAM.map(([k, kind, label]) => `<li data-step="${k}"><code>${kind}</code><span>${label}</span></li>`).join('');
+const JOINT_NAMES = ['Base', 'Ombro', 'Cotovelo', 'Punho 1', 'Punho 2', 'Punho 3'];
+$('tp-joints').innerHTML = JOINT_NAMES.map((n, i) => `<div class="tp-j"><span>${n}</span><meter id="tpm${i}" min="-360" max="360" value="0"></meter><b id="tpv${i}">0.0</b></div>`).join('');
+$('tp-tcp').innerHTML = ['X', 'Y', 'Z', 'Rx', 'Ry', 'Rz'].map((n, i) => `<div><dt>${n}${i < 3 ? ' (mm)' : ' (rad)'}</dt><dd id="tpt${i}">0</dd></div>`).join('');
+function tcpReadout() {
+  const T = fk(robot.q).tcp;
+  const m = new THREE.Matrix4().set(T[0], T[1], T[2], 0, T[4], T[5], T[6], 0, T[8], T[9], T[10], 0, 0, 0, 0, 1);
+  const q = new THREE.Quaternion().setFromRotationMatrix(m);
+  if (q.w < 0) { q.x = -q.x; q.y = -q.y; q.z = -q.z; q.w = -q.w; }
+  const ang = 2 * Math.acos(Math.min(1, q.w)), s = Math.sqrt(Math.max(1e-12, 1 - q.w * q.w));
+  return [T[3] * 1000, T[7] * 1000, T[11] * 1000, (q.x / s) * ang, (q.y / s) * ang, (q.z / s) * ang];
+}
+let lastStep = '';
+function updatePendantDom() {
+  const st = robotState(), el = $('tp-state');
+  el.textContent = st;
+  el.className = `tp-state ${st}`;
+  $('tp-mode').className = `tp-mode${st === 'EMERGENCY_STOP' ? ' alarm' : st === 'PAUSED' ? ' wait' : ''}`;
+  $('tp-mode-text').textContent = st === 'EMERGENCY_STOP' ? 'Parada de emergência' : st === 'PAUSED' ? 'Pausado' : 'Normal';
+  const tab = ui.tab.robo;
+  if (tab === 'executar') {
+    robot.q.forEach((v, i) => { $(`tpm${i}`).value = v / DEG; $(`tpv${i}`).textContent = (v / DEG).toFixed(1); });
+    tcpReadout().forEach((v, i) => { $(`tpt${i}`).textContent = i < 3 ? v.toFixed(1) : v.toFixed(3); });
+  } else if (tab === 'mover') {
+    tcpReadout().forEach((v, i) => { $(`mv${i}`).textContent = i < 3 ? v.toFixed(1) : v.toFixed(3); });
+    const mm = Math.round(gripper.w * 1000);
+    $('mv-grip').style.width = `${Math.min(100, (gripper.w / 0.09) * 100).toFixed(1)}%`;
+    $('mv-grip-text').textContent = `${gripper.w < 0.08 ? 'Fechada' : 'Aberta'} · ${mm} mm entre os mordentes`;
+  }
+  if (sim.step !== lastStep) {
+    lastStep = sim.step;
+    document.querySelectorAll('#tp-tree li').forEach((li) => li.classList.toggle('on', li.dataset.step === sim.step));
+    const line = PROGRAM.find(([k]) => k === sim.step) || PROGRAM[0];
+    $('tp-line-kind').textContent = line[1];
+    $('tp-line-label').textContent = line[2];
+  }
+}
+
+// Loja: pedido personalizado (aba Ordens do painel de comando)
+const loja = { n: 2, floors: [spec('azul', 'vermelho', 'branco', 'azul'), spec('preto', 'amarelo', 'verde', 'amarelo'), spec('vermelho', 'branco', 'preto', 'branco')] };
+function renderLoja() {
+  const keys = [['base', 'Base'], ['esquerda', 'Esq.'], ['frontal', 'Trás'], ['direita', 'Dir.']];
+  let html = `<div class="loja-row loja-head"><span></span>${keys.map(([, l]) => `<span>${l}</span>`).join('')}</div>`;
+  for (let i = 0; i < loja.n; i++) {
+    const f = loja.floors[i];
+    html += `<div class="loja-row"><span>Andar ${i + 1}</span>${keys.map(([k, l]) => {
+      const c = k === 'base' ? f.base : f.lams[k];
+      return `<button type="button" class="chipbtn" data-floor="${i}" data-key="${k}" style="background:${CSS_COLORS[c]}" aria-label="Andar ${i + 1}, ${l}: ${c}"></button>`;
+    }).join('')}</div>`;
+  }
+  $('loja-grid').innerHTML = html;
+}
+$('loja-grid').addEventListener('click', (e) => {
+  const b = e.target.closest('.chipbtn');
+  if (!b) return;
+  const f = loja.floors[Number(b.dataset.floor)], k = b.dataset.key;
+  if (k === 'base') f.base = BASE_COLORS[(BASE_COLORS.indexOf(f.base) + 1) % BASE_COLORS.length];
+  else f.lams[k] = LAM_COLORS[(LAM_COLORS.indexOf(f.lams[k]) + 1) % LAM_COLORS.length];
+  renderLoja();
+  $('loja-grid').querySelector(`[data-floor="${b.dataset.floor}"][data-key="${k}"]`)?.focus();
+});
+document.querySelectorAll('input[name="loja-n"]').forEach((r) => r.addEventListener('change', () => { loja.n = Number(r.value); renderLoja(); }));
+function showLoja(on) { $('loja').hidden = !on; $('btn-loja').setAttribute('aria-expanded', String(on)); $('btn-loja').hidden = on; }
+$('btn-loja').addEventListener('click', () => showLoja(true));
+$('loja-cancel').addEventListener('click', () => { showLoja(false); $('btn-loja').focus(); });
+$('loja-send').addEventListener('click', () => {
+  newOrder(loja.floors.slice(0, loja.n).map((f) => spec(f.base, f.lams.esquerda, f.lams.frontal, f.lams.direita)), true);
+  showLoja(false);
+  $('btn-loja').focus();
+});
+renderLoja();
+setTab('robo', ui.tab.robo);
+setTab('painel', ui.tab.painel);
+
+/* =====================================================================
+   12. Conexão com o robô real (WebSocket 8082 + Bearer token)
+   ===================================================================== */
+function netMsg(text) { $('net-msg').textContent = text; }
+function setLinkDots(state) {
+  const cls = state === 'on' ? 'dot on' : state === 'alarm' ? 'dot alarm' : 'dot warn';
+  $('dot-ws').className = cls;
+  $('dot-rt').className = cls;
+  $('ck-conn').className = cls;
+}
+function connectLive(token) {
+  try { link.ws?.close(); } catch (err) { /* ignora */ }
+  netMsg('Conectando ao controlador…');
+  let ws;
+  try {
+    // O navegador não envia Authorization em WebSocket: o token vai como subprotocolo
+    ws = new WebSocket(CONFIG.wsUrl, ['bearer', token]);
+  } catch (err) {
+    netMsg('A conexão foi bloqueada neste ambiente. Rode a página na rede do laboratório para falar com 192.168.0.20.');
+    setLinkDots('alarm');
+    return;
+  }
+  link.ws = ws;
+  ws.onopen = () => { netMsg('Conectado. Aguardando telemetria do RTDE.'); setLinkDots('on'); };
+  ws.onmessage = (ev) => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch (err) { return; }
+    if (msg.type === 'telemetry' && Array.isArray(msg.joints)) {
+      link.live = true;
+      link.lastPacket = performance.now();
+      liveState = msg.state || null;
+      robot.setJoints(msg.joints);
+      $('net-src').textContent = 'Robô real (WSS 8082)';
+    } else if (msg.type === 'ack' && link.pending.has(msg.id)) {
+      link.latency = performance.now() - link.pending.get(msg.id);
+      link.pending.delete(msg.id);
+    }
+  };
+  ws.onerror = () => { netMsg('Sem resposta do controlador em 192.168.0.20:8082. O gêmeo segue na simulação local.'); setLinkDots('alarm'); };
+  ws.onclose = () => {
+    if (link.live) log('Conexão com o controlador encerrada · voltando à simulação');
+    link.live = false;
+    liveState = null;
+    $('net-src').textContent = 'Simulação local';
+  };
+}
+$('net-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const token = $('net-token').value.trim();
+  if (!token) { netMsg('Informe o Bearer token do controlador para conectar.'); $('net-token').focus(); return; }
+  connectLive(token);
+});
+
+/* =====================================================================
+   13. Laço principal
+   ===================================================================== */
+let last = performance.now(), fpsFrames = 0, fpsT = 0, fps = 0, hmiT = 0, tpT = 0, lastSec = -1, lowFps = 0, elapsed = 0;
+const ioState = {};
+function setDot(id, cls) { if (ioState[id] !== cls) { ioState[id] = cls; $(id).className = `dot ${cls}`; } }
+function updateUi(dtReal) {
+  const sec = Math.floor(sim.clock);
+  if (sec !== lastSec) { lastSec = sec; $('k-time').textContent = fmt(sim.clock); }
+  const [cls, label] = sim.estop ? ['emergencia', 'Emergência'] : sim.paused ? ['pausado', 'Pausado'] : link.live ? ['operando', 'Robô real'] : sim.waiting ? ['aguardando', 'Aguardando'] : ['operando', 'Operando'];
+  if ($('st-badge').textContent !== label) {
+    $('st-badge').textContent = label;
+    $('st-badge').className = `badge ${cls}`;
+    const ps = $('pn-state');
+    ps.textContent = label.toUpperCase();
+    ps.className = `tp-state ${{ operando: '', aguardando: 'PAUSED', pausado: 'PAUSED', emergencia: 'EMERGENCY_STOP' }[cls]}`;
+    $('pn-mode').className = `tp-mode${cls === 'emergencia' ? ' alarm' : cls === 'operando' ? '' : ' wait'}`;
+    $('pn-mode-text').textContent = cls === 'emergencia' ? 'Parada de emergência' : cls === 'pausado' ? 'Pausado' : link.live ? 'Robô real' : cls === 'aguardando' ? 'Automático · aguardando' : 'Automático';
+    hmiData.status = label.toUpperCase();
+    hmiData.color = cls === 'emergencia' ? '#e5484d' : cls === 'operando' ? '#5ad37f' : '#f2b23b';
+    hmiDirty = true;
+  }
+  // mesmas E/S no painel de comando (io-*) e no teach pendant (rio-*)
+  const both = (id, cls) => { setDot(`io-${id}`, cls); setDot(`rio-${id}`, cls); };
+  both('estop', sim.estop ? 'alarm' : 'on');
+  both('base', io.base ? 'on' : '');
+  setDot('io-status', sim.estop || sim.paused ? '' : 'warn');
+  both('vac', io.vac ? 'on' : '');
+  both('shuttle', io.shuttle || shuttle.userData.ext > 0.002 ? 'on' : '');
+  const closed = gripper.w < 0.08;
+  both('grip', closed ? 'on' : '');
+  const gt = `Garra EGH ${closed ? 'fechada' : 'aberta'} · ${Math.round(gripper.w * 1000)} mm`;
+  if ($('io-grip-text').textContent !== gt) { $('io-grip-text').textContent = gt; $('rio-grip-text').textContent = gt; }
+  const st = robotState();
+  seenStates.add(st);
+  const blinkOn = led.blink && Math.floor(performance.now() / 500) % 2 === 0;
+  M.led.emissive.setHex(st === 'EMERGENCY_STOP' ? 0xff2a2a : st === 'PAUSED' ? 0xffb22a : led.blink ? (blinkOn ? 0xff3030 : 0x220000) : 0x39ff78);
+  setDot('reg-ob', plc.outBool ? 'on' : '');
+  setDot('reg-ib', plc.inBool ? 'on' : '');
+  const rt = `${String(plc.inInt).padStart(2, '0')} · ${FN[plc.inInt]}`;
+  if ($('reg-ii-text').textContent !== rt) $('reg-ii-text').textContent = rt;
+  setDot('rio-led', st === 'EMERGENCY_STOP' ? 'alarm' : st === 'PAUSED' ? 'warn' : 'on');
+  const lt = st === 'EMERGENCY_STOP' ? 'Anel de LED vermelho · parada' : st === 'PAUSED' ? 'Anel de LED âmbar · pausado' : 'Anel de LED verde · operando';
+  if ($('rio-led-text').textContent !== lt) $('rio-led-text').textContent = lt;
+  if (seenStates.size >= 4) setDot('ck-state', 'on');
+  setDot('ck-stream', 'on');
+  hmiT += dtReal;
+  if (hmiDirty && hmiT > 0.25) { hmiT = 0; hmiDirty = false; hmi3.redraw(); }
+  tpT += dtReal;
+  if (tpT > 0.25) { tpT = 0; pendantScreen.redraw(); if (ui.open === 'robo') updatePendantDom(); }
+  if (ui.open === 'robo' && ui.tab.robo === 'instalacao') {
+    $('m-fps').textContent = `${fps} FPS`;
+    $('m-fps').className = fps > CONFIG.minFps ? 'ok' : 'bad';
+    if (link.latency !== null) {
+      $('m-lat').textContent = `${link.latency.toFixed(1)} ms`;
+      $('m-lat').className = link.latency < CONFIG.maxCmdMs ? 'ok' : 'bad';
+    }
+    const ka = link.live ? performance.now() - link.lastPacket : dtReal * 1000;
+    $('m-ka').textContent = `${ka.toFixed(0)} ms`;
+    $('m-ka').className = ka < CONFIG.keepAliveMs ? 'ok' : 'bad';
+  }
+}
+function frame(now) {
+  const rawDt = Math.max(0, (now - last) / 1000);
+  const dtReal = Math.min(0.05, rawDt);
+  last = now;
+  elapsed += rawDt;
+  if (link.localCmd) { link.latency = performance.now() - link.localCmd.t0; link.localCmd = null; }
+  if (link.live && now - link.lastPacket > CONFIG.keepAliveMs && !sim.estop) {
+    emergency(`keep-alive perdido (${Math.round(now - link.lastPacket)} ms)`);
+    link.live = false;
+  }
+  const dt = !sim.paused && !sim.estop && !link.live ? dtReal * sim.speed : 0;
+  sim.clock += dt;
+  if (sim.clock > sim.nextOrder) {
+    sim.nextOrder = sim.clock + 70;
+    if (ops.filter((o) => o.status === 'planejada').length < 2) randomOrder();
+  }
+  tickActions(dt);
+  if (dt > 0) {
+    beltB.tex.offset.x -= (conveyorRun.v * dt) / 0.04;
+    beltF.tex.offset.x += (conveyorRun.v * dt) / 0.04;
+  }
+  // a máquina desliza para a esquerda quando os painéis abrem
+  const k = reduceMotion ? 1 : 1 - Math.exp(-dtReal * 6);
+  if (Math.abs(layout.tfx - layout.fx) > 1e-4 || Math.abs(layout.tfy - layout.fy) > 1e-4) {
+    layout.fx += (layout.tfx - layout.fx) * k;
+    layout.fy += (layout.tfy - layout.fy) * k;
+    applyOffset();
+  }
+  updateCamTween(dtReal);
+  controls.update();
+  updateUi(dtReal);
+  if (ui.hd && composer) composer.render();
+  else renderer.render(scene, camera);
+  syncTags();
+  labelRenderer.render(scene, camera);
+  fpsFrames++;
+  fpsT += rawDt;
+  if (fpsT >= 1) {
+    fps = Math.round(fpsFrames / fpsT);
+    fpsFrames = 0;
+    fpsT = 0;
+    // DoD > 30 FPS: se a máquina não sustenta o modo HD, desliga a oclusão ambiente sozinho
+    lowFps = ui.hd && elapsed > 6 && fps < CONFIG.minFps - 2 ? lowFps + 1 : 0;
+    if (lowFps >= 3) {
+      lowFps = 0;
+      ui.hd = false;
+      applyQuality();
+      press($('btn-hd'), false);
+      log(`Gráficos HD desligados para manter acima de ${CONFIG.minFps} FPS`);
+    }
+  }
+}
+function relayout() {
+  computeTarget();
+  layout.fx = layout.tfx;
+  layout.fy = layout.tfy;
+  applyOffset();
+  if (!ui.userMoved) setView(ui.view, true);
+}
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  labelRenderer.setSize(innerWidth, innerHeight);
+  if (composer) composer.setSize(innerWidth, innerHeight);
+  relayout();
+});
+
+// partida
+robot.setJoints(robot.solve(READY, 'z').q);
+setNow('Iniciando o ciclo de montagem · OP251 · 0/3 andar(es) na base', 0, { waiting: true });
+renderOrders();
+renderEvents();
+applyQuality();
+press($('btn-hd'), ui.hd);
+relayout();
+setView('geral', true);
+document.fonts?.ready?.then(() => { canvasTextures.forEach((c) => c.redraw()); relayout(); });
+renderer.setAnimationLoop(frame);
+plant();
+</script>
+
+</body>
+</html>

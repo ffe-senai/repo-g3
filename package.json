@@ -1,0 +1,23 @@
+{
+  "name": "smart40-grupo3-robo",
+  "private": true,
+  "description": "Projeto Estação Smart 4.0 · Planta N2 · Grupo 3 (Robô UR3e e Montagem) · módulo micro-frontend do Teach Pendant",
+  "workspaces": [
+    "packages/*",
+    "mock",
+    "frontend/robo"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w frontend/robo",
+    "mock": "node mock/mock_server_smart40.js",
+    "mock:bancada": "node mock/mock_server_smart40.js --perfil=bancada",
+    "build": "npm run build -w frontend/robo",
+    "preview": "npm run preview -w frontend/robo",
+    "test": "npm test -w frontend/robo",
+    "typecheck": "npm run typecheck -w frontend/robo",
+    "ci": "npm run typecheck && npm test && npm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

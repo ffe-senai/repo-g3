@@ -1,0 +1,8 @@
+montado: modo=shell · rotina=20 · ouvintes smart40 na janela=3 (store do barramento: telemetria + conexão; usePosicaoRobo: telemetria)
+ciclo 1: após unmount ouvintes=0 css=false canvas=0 · após mount ouvintes=3 canvas=1 rotina=20
+ciclo 2: após unmount ouvintes=0 css=false canvas=0 · após mount ouvintes=3 canvas=1 rotina=20
+ciclo 3: após unmount ouvintes=0 css=false canvas=0 · após mount ouvintes=3 canvas=1 rotina=20
+ciclo 4: após unmount ouvintes=0 css=false canvas=0 · após mount ouvintes=3 canvas=1 rotina=22
+ciclo 5: após unmount ouvintes=0 css=false canvas=0 · após mount ouvintes=3 canvas=1 rotina=22
+pacotes recebidos pelo shell: 36
+erros: nenhum

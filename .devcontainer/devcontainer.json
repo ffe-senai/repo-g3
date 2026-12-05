@@ -1,0 +1,15 @@
+{
+  "name": "Smart 4.0 · Grupo 3 · Robô UR3e",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+  "postCreateCommand": "npm ci",
+  "forwardPorts": [8080, 8082],
+  "portsAttributes": {
+    "8080": { "label": "Mock WebSocket (simulador da Planta N2)", "onAutoForward": "silent" },
+    "8082": { "label": "Módulo Grupo 3 · Robô UR", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "vitest.explorer"]
+    }
+  }
+}

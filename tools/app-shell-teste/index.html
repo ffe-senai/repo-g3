@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>App Shell de teste · integração do Grupo 3</title>
+  <!--
+    Shell mínimo para testar a integração do módulo do Grupo 3 antes do App Shell
+    real do Grupo 1 ficar pronto. Faz o mesmo papel: Import Map com a URL do
+    módulo, UMA conexão WebSocket com token e repasse da telemetria por
+    window.dispatchEvent('smart40:telemetria'). Chama o ciclo de vida
+    Single-SPA (bootstrap → mount → unmount) do robo-spa.js.
+    Servir em http://localhost:9000 (origem aceita pelo mock):
+      npx serve tools/app-shell-teste -l 9000   ou   python3 -m http.server 9000
+  -->
+  <script type="importmap">
+    { "imports": { "@smart40/robo": "http://localhost:8082/robo-spa.js" } }
+  </script>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #14171a; color: #e8ecef; }
+    header { display: flex; gap: 1rem; align-items: center; padding: .6rem 1rem; background: #0d1013; border-bottom: 1px solid #3a4148; }
+    header strong { letter-spacing: .06em; }
+    header button { background: #2b3138; color: #e8ecef; border: 1px solid #59636c; border-radius: 6px; padding: .3rem .7rem; cursor: pointer; }
+    #estado { margin-left: auto; font: 12px ui-monospace, monospace; color: #9aa4ad; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>APP SHELL (teste) · Smart 4.0</strong>
+    <button id="montar">Montar /robo</button>
+    <button id="desmontar">Desmontar</button>
+    <span id="estado">desconectado</span>
+  </header>
+  <div id="single-spa-application:@smart40/robo"></div>
+  <script type="module">
+    const estado = document.getElementById('estado');
+    // 1. conexão única do Shell com o token do Grupo 1
+    let ws, ultimo = 0, pacotes = 0;
+    const conexao = (e) => window.dispatchEvent(new CustomEvent('smart40:conexao', { detail: { estado: e, ultimaTelemetria: null } }));
+    function conectar() {
+      conexao('CONNECTING');
+      ws = new WebSocket('ws://localhost:8080?token=unidade1-grupo1');
+      ws.onopen = () => conexao('CONNECTED');
+      ws.onmessage = (ev) => {
+        const t = JSON.parse(ev.data);
+        ultimo = performance.now(); pacotes++;
+        estado.textContent = `conectado · ${pacotes} pacotes`;
+        window.dispatchEvent(new CustomEvent('smart40:telemetria', { detail: t }));
+      };
+      ws.onclose = () => { conexao('DISCONNECTED'); estado.textContent = 'desconectado'; setTimeout(conectar, 3000); };
+    }
+    conectar();
+    setInterval(() => { if (ultimo && performance.now() - ultimo > 1500) conexao('STALE'); }, 500);
+
+    // 2. ciclo de vida Single-SPA do módulo remoto
+    const modulo = await import('@smart40/robo');
+    await modulo.bootstrap();
+    const props = { name: '@smart40/robo', domElement: document.getElementById('single-spa-application:@smart40/robo') };
+    let montado = false;
+    async function montar() { if (!montado) { await modulo.mount(props); montado = true; } }
+    async function desmontar() { if (montado) { await modulo.unmount(props); montado = false; } }
+    document.getElementById('montar').onclick = montar;
+    document.getElementById('desmontar').onclick = desmontar;
+    window.__shellTeste = { montar, desmontar, pacotes: () => pacotes };
+    await montar();
+  </script>
+</body>
+</html>

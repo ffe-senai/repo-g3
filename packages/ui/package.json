@@ -1,0 +1,7 @@
+{
+  "name": "@smart40/ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "theme.css compartilhado (padronização visual industrial)",
+  "main": "theme.css"
+}

@@ -1,0 +1,5 @@
+token certo, sem Origin      : ACEITO · 1º pacote mock-000758 · resposta a comando: REJECTED
+token certo, Origin 8082     : ACEITO · 1º pacote mock-000759 · resposta a comando: REJECTED
+token errado                 : RECUSADO HTTP 401
+sem token                    : RECUSADO HTTP 401
+Origin não autorizada        : RECUSADO HTTP 403

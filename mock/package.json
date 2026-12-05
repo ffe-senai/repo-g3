@@ -1,0 +1,16 @@
+{
+  "name": "@smart40/mock",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Simulador WebSocket da Planta N2 (porta 8080, token + Origin, telemetria a cada 500 ms)",
+  "main": "mock_server_smart40.js",
+  "scripts": {
+    "start": "node mock_server_smart40.js",
+    "teste": "node teste-handshake.mjs"
+  },
+  "dependencies": {
+    "@smart40/simulador": "1.0.0",
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0.0",
+  "eventId": "mock-004027",
+  "timestamp": "2026-12-05T02:06:59.318Z",
+  "source": "mock",
+  "unidade": "unidade1",
+  "roboUR": {
+    "rotinaEmExecucao": 5,
+    "executando": true,
+    "garraFechada": false,
+    "posicaoCartesiana": {
+      "x": -338.2,
+      "y": 39.9,
+      "z": 258.7
+    },
+    "posicaoJuntas": [
+      -29.4,
+      -81.9,
+      57.6,
+      -65.7,
+      -90,
+      150.6
+    ],
+    "aberturaGarraMm": 25,
+    "temperaturaMotores": [
+      32.9,
+      34.3,
+      35.7,
+      32.3,
+      29,
+      32.7
+    ],
+    "velocidadePercent": 50,
+    "estado": "MOVING",
+    "emergencia": false
+  },
+  "clpMontagem": {
+    "estado": "RUN"
+  }
+}

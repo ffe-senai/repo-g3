@@ -1,0 +1,682 @@
+{
+  "ambiente": "Chromium headless (Playwright) com renderização por software SwiftShader, sem GPU · mock perfil completo a 50 %",
+  "duracaoS": 600,
+  "relatorioDoModulo": {
+    "tipo": "medicao-desempenho-grupo3",
+    "fim": "2026-12-05T02:05:26.220Z",
+    "duracaoS": 600,
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36",
+    "fps": {
+      "media": 8.8,
+      "desvio": 5.93239692985334,
+      "min": 6,
+      "max": 48
+    },
+    "heapMb": {
+      "inicio": 27.92284870147705,
+      "fim": 16.58822727203369,
+      "max": 27.92284870147705
+    },
+    "ouvintesInicioFim": [
+      2,
+      2
+    ],
+    "pacotes": 1200,
+    "descartados": 0,
+    "amostras": [
+      {
+        "t": 10,
+        "fps": 18,
+        "heapMb": 27.92284870147705,
+        "intervaloMedioMs": 505,
+        "ouvintes": 2,
+        "renders3d": 6
+      },
+      {
+        "t": 20,
+        "fps": 8,
+        "heapMb": 24.565144538879395,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 30,
+        "fps": 7,
+        "heapMb": 24.75205707550049,
+        "intervaloMedioMs": 504,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 40,
+        "fps": 7,
+        "heapMb": 16.8015079498291,
+        "intervaloMedioMs": 498,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 50,
+        "fps": 7,
+        "heapMb": 16.577350616455078,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 60,
+        "fps": 7,
+        "heapMb": 16.959242820739746,
+        "intervaloMedioMs": 502,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 70,
+        "fps": 6,
+        "heapMb": 16.059627532958984,
+        "intervaloMedioMs": 502,
+        "ouvintes": 2,
+        "renders3d": 6
+      },
+      {
+        "t": 80,
+        "fps": 8,
+        "heapMb": 16.190298080444336,
+        "intervaloMedioMs": 500,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 90,
+        "fps": 7,
+        "heapMb": 16.301485061645508,
+        "intervaloMedioMs": 500,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 100,
+        "fps": 7,
+        "heapMb": 16.056594848632812,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 110,
+        "fps": 8,
+        "heapMb": 16.077009201049805,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 120,
+        "fps": 8,
+        "heapMb": 16.34418296813965,
+        "intervaloMedioMs": 498,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 130,
+        "fps": 7,
+        "heapMb": 16.071584701538086,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 140,
+        "fps": 7,
+        "heapMb": 16.243544578552246,
+        "intervaloMedioMs": 497,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 150,
+        "fps": 7,
+        "heapMb": 16.491951942443848,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 160,
+        "fps": 7,
+        "heapMb": 16.374197959899902,
+        "intervaloMedioMs": 498,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 170,
+        "fps": 7,
+        "heapMb": 16.6709041595459,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 180,
+        "fps": 7,
+        "heapMb": 16.758827209472656,
+        "intervaloMedioMs": 498,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 190,
+        "fps": 8,
+        "heapMb": 16.79187774658203,
+        "intervaloMedioMs": 503,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 200,
+        "fps": 7,
+        "heapMb": 16.41560173034668,
+        "intervaloMedioMs": 498,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 210,
+        "fps": 20,
+        "heapMb": 16.29806613922119,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 6
+      },
+      {
+        "t": 220,
+        "fps": 7,
+        "heapMb": 16.71666717529297,
+        "intervaloMedioMs": 502,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 230,
+        "fps": 7,
+        "heapMb": 17.109217643737793,
+        "intervaloMedioMs": 503,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 240,
+        "fps": 8,
+        "heapMb": 16.480873107910156,
+        "intervaloMedioMs": 501,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 250,
+        "fps": 8,
+        "heapMb": 16.67175006866455,
+        "intervaloMedioMs": 501,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 260,
+        "fps": 7,
+        "heapMb": 16.970534324645996,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 270,
+        "fps": 10,
+        "heapMb": 16.143654823303223,
+        "intervaloMedioMs": 495,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 280,
+        "fps": 7,
+        "heapMb": 16.475370407104492,
+        "intervaloMedioMs": 505,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 290,
+        "fps": 7,
+        "heapMb": 16.78975009918213,
+        "intervaloMedioMs": 500,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 300,
+        "fps": 8,
+        "heapMb": 17.015092849731445,
+        "intervaloMedioMs": 500,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 310,
+        "fps": 11,
+        "heapMb": 16.68972396850586,
+        "intervaloMedioMs": 498,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 320,
+        "fps": 8,
+        "heapMb": 16.736042976379395,
+        "intervaloMedioMs": 503,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 330,
+        "fps": 7,
+        "heapMb": 16.81056308746338,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 340,
+        "fps": 7,
+        "heapMb": 16.01042938232422,
+        "intervaloMedioMs": 503,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 350,
+        "fps": 7,
+        "heapMb": 16.132704734802246,
+        "intervaloMedioMs": 498,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 360,
+        "fps": 7,
+        "heapMb": 16.14211940765381,
+        "intervaloMedioMs": 502,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 370,
+        "fps": 7,
+        "heapMb": 16.409924507141113,
+        "intervaloMedioMs": 500,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 380,
+        "fps": 7,
+        "heapMb": 16.53661346435547,
+        "intervaloMedioMs": 501,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 390,
+        "fps": 7,
+        "heapMb": 16.852665901184082,
+        "intervaloMedioMs": 501,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 400,
+        "fps": 7,
+        "heapMb": 16.73483180999756,
+        "intervaloMedioMs": 497,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 410,
+        "fps": 8,
+        "heapMb": 16.59175205230713,
+        "intervaloMedioMs": 506,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 420,
+        "fps": 8,
+        "heapMb": 16.020919799804688,
+        "intervaloMedioMs": 497,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 430,
+        "fps": 8,
+        "heapMb": 16.207449913024902,
+        "intervaloMedioMs": 501,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 440,
+        "fps": 8,
+        "heapMb": 16.491061210632324,
+        "intervaloMedioMs": 504,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 450,
+        "fps": 7,
+        "heapMb": 16.026686668395996,
+        "intervaloMedioMs": 495,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 460,
+        "fps": 8,
+        "heapMb": 16.692825317382812,
+        "intervaloMedioMs": 502,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 470,
+        "fps": 8,
+        "heapMb": 16.62467670440674,
+        "intervaloMedioMs": 498,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 480,
+        "fps": 8,
+        "heapMb": 16.012974739074707,
+        "intervaloMedioMs": 505,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 490,
+        "fps": 7,
+        "heapMb": 16.07295322418213,
+        "intervaloMedioMs": 500,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 500,
+        "fps": 48,
+        "heapMb": 16.325573921203613,
+        "intervaloMedioMs": 497,
+        "ouvintes": 2,
+        "renders3d": 2
+      },
+      {
+        "t": 510,
+        "fps": 8,
+        "heapMb": 16.71694278717041,
+        "intervaloMedioMs": 507,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 520,
+        "fps": 7,
+        "heapMb": 16.112149238586426,
+        "intervaloMedioMs": 497,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 530,
+        "fps": 8,
+        "heapMb": 16.184816360473633,
+        "intervaloMedioMs": 502,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 540,
+        "fps": 7,
+        "heapMb": 15.938962936401367,
+        "intervaloMedioMs": 499,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 550,
+        "fps": 24,
+        "heapMb": 16.7047700881958,
+        "intervaloMedioMs": 502,
+        "ouvintes": 2,
+        "renders3d": 5
+      },
+      {
+        "t": 560,
+        "fps": 7,
+        "heapMb": 16.8209285736084,
+        "intervaloMedioMs": 505,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 570,
+        "fps": 8,
+        "heapMb": 17.056084632873535,
+        "intervaloMedioMs": 496,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 580,
+        "fps": 7,
+        "heapMb": 16.453208923339844,
+        "intervaloMedioMs": 502,
+        "ouvintes": 2,
+        "renders3d": 7
+      },
+      {
+        "t": 590,
+        "fps": 8,
+        "heapMb": 16.502726554870605,
+        "intervaloMedioMs": 500,
+        "ouvintes": 2,
+        "renders3d": 8
+      },
+      {
+        "t": 600,
+        "fps": 7,
+        "heapMb": 16.58822727203369,
+        "intervaloMedioMs": 496,
+        "ouvintes": 2,
+        "renders3d": 7
+      }
+    ]
+  },
+  "cdp": {
+    "heapMbInicio": 11.02,
+    "heapMbFim": 9.21,
+    "nosDomInicio": 525,
+    "nosDomFim": 419,
+    "ouvintesJsInicio": 206,
+    "ouvintesJsFim": 241,
+    "ouvintesWindowInicio": {
+      "mousemove": 1,
+      "pointerdown": 1,
+      "pointerup": 1,
+      "touchstart": 1,
+      "touchend": 1,
+      "touchcancel": 1,
+      "mousedown": 1,
+      "mouseup": 1,
+      "click": 1,
+      "auxclick": 1,
+      "dblclick": 1,
+      "contextmenu": 1,
+      "__playwright_global_listeners_check__": 1,
+      "hashchange": 1,
+      "smart40:telemetria": 2,
+      "smart40:conexao": 1
+    },
+    "ouvintesWindowFim": {
+      "mousemove": 1,
+      "pointerdown": 1,
+      "pointerup": 1,
+      "touchstart": 1,
+      "touchend": 1,
+      "touchcancel": 1,
+      "mousedown": 1,
+      "mouseup": 1,
+      "click": 1,
+      "auxclick": 1,
+      "dblclick": 1,
+      "contextmenu": 1,
+      "__playwright_global_listeners_check__": 1,
+      "hashchange": 1,
+      "smart40:telemetria": 2,
+      "smart40:conexao": 1
+    },
+    "serie": [
+      {
+        "s": 30,
+        "heapMb": 8.64,
+        "nos": 419,
+        "ouvintesJs": 192
+      },
+      {
+        "s": 60,
+        "heapMb": 8.53,
+        "nos": 419,
+        "ouvintesJs": 193
+      },
+      {
+        "s": 90,
+        "heapMb": 9.12,
+        "nos": 419,
+        "ouvintesJs": 190
+      },
+      {
+        "s": 120,
+        "heapMb": 9.64,
+        "nos": 419,
+        "ouvintesJs": 250
+      },
+      {
+        "s": 150,
+        "heapMb": 9.85,
+        "nos": 419,
+        "ouvintesJs": 235
+      },
+      {
+        "s": 180,
+        "heapMb": 9.1,
+        "nos": 419,
+        "ouvintesJs": 225
+      },
+      {
+        "s": 211,
+        "heapMb": 9.16,
+        "nos": 419,
+        "ouvintesJs": 221
+      },
+      {
+        "s": 241,
+        "heapMb": 8.96,
+        "nos": 419,
+        "ouvintesJs": 209
+      },
+      {
+        "s": 271,
+        "heapMb": 9.14,
+        "nos": 419,
+        "ouvintesJs": 202
+      },
+      {
+        "s": 301,
+        "heapMb": 9.06,
+        "nos": 419,
+        "ouvintesJs": 194
+      },
+      {
+        "s": 331,
+        "heapMb": 8.49,
+        "nos": 419,
+        "ouvintesJs": 187
+      },
+      {
+        "s": 361,
+        "heapMb": 8.92,
+        "nos": 419,
+        "ouvintesJs": 247
+      },
+      {
+        "s": 391,
+        "heapMb": 9.41,
+        "nos": 419,
+        "ouvintesJs": 238
+      },
+      {
+        "s": 421,
+        "heapMb": 9.66,
+        "nos": 419,
+        "ouvintesJs": 223
+      },
+      {
+        "s": 451,
+        "heapMb": 9.08,
+        "nos": 419,
+        "ouvintesJs": 219
+      },
+      {
+        "s": 481,
+        "heapMb": 8.77,
+        "nos": 419,
+        "ouvintesJs": 213
+      },
+      {
+        "s": 511,
+        "heapMb": 8.77,
+        "nos": 419,
+        "ouvintesJs": 204
+      },
+      {
+        "s": 541,
+        "heapMb": 8.75,
+        "nos": 419,
+        "ouvintesJs": 197
+      },
+      {
+        "s": 571,
+        "heapMb": 9.74,
+        "nos": 419,
+        "ouvintesJs": 257
+      },
+      {
+        "s": 601,
+        "heapMb": 9.45,
+        "nos": 419,
+        "ouvintesJs": 246
+      },
+      {
+        "s": 631,
+        "heapMb": 9.15,
+        "nos": 419,
+        "ouvintesJs": 241
+      }
+    ]
+  },
+  "errosNaPagina": []
+}
